@@ -1038,6 +1038,11 @@ export const AdminDashboardPage: React.FC = () => {
                 <AboutEditor
                   content={aboutContent}
                   mediaLibrary={media}
+                  accessToken={accessToken}
+                  userId={user.uid}
+                  driveFolderId={siteSettings?.driveFolderId}
+                  onConnectDrive={handleConnectDrive}
+                  onMediaAdded={(asset) => setMedia((prev) => [...prev, asset])}
                   onSaved={loadData}
                 />
               )}

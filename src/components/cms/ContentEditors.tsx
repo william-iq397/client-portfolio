@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Save, Trash2, Upload } from 'lucide-react';
 import type {
   AboutContent,
   Category,
@@ -15,9 +15,11 @@ import {
   saveAboutContent,
   saveCategory,
   saveHomepageContent,
+  saveMediaAsset,
   saveSiteSettings,
   slugify,
 } from '../../services/portfolioService';
+import { isVideoMedia, uploadDriveMedia } from '../../services/driveService';
 import { ConfirmDialog } from '../ConfirmDialog';
 
 type HomepageSectionTab = 'hero' | 'work' | 'services' | 'contact';
@@ -508,15 +510,111 @@ export const HomepageEditor: React.FC<{
 export const AboutEditor: React.FC<{
   content: AboutContent;
   mediaLibrary: MediaAsset[];
+  accessToken?: string | null;
+  userId?: string;
+  driveFolderId?: string;
+  onConnectDrive?: () => Promise<void>;
+  onMediaAdded?: (asset: MediaAsset) => void;
   onSaved: () => Promise<void>;
-}> = ({ content, mediaLibrary, onSaved }) => {
+}> = ({
+  content,
+  mediaLibrary,
+  accessToken = null,
+  userId = '',
+  driveFolderId,
+  onConnectDrive,
+  onMediaAdded,
+  onSaved,
+}) => {
   const [form, setForm] = useState<AboutContent>(content);
   const [saving, setSaving] = useState(false);
+  const [uploadingPortrait, setUploadingPortrait] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setForm(content);
   }, [content]);
+
+  const imageLibrary = mediaLibrary.filter(
+    (m) => !isVideoMedia(m.mimeType, m.originalUrl)
+  );
+
+  const readImageDimensions = (file: File): Promise<{ width: number; height: number }> =>
+    new Promise((resolve) => {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        resolve({ width: img.naturalWidth || 1200, height: img.naturalHeight || 1500 });
+        URL.revokeObjectURL(objUrl);
+      };
+      img.onerror = () => {
+        resolve({ width: 1200, height: 1500 });
+        URL.revokeObjectURL(objUrl);
+      };
+      img.src = objUrl;
+    });
+
+  const handleUploadPortrait = async (file: File | undefined) => {
+    if (!file) return;
+    if (!accessToken) {
+      setUploadError('يرجى ربط حساب Google Drive أولاً لرفع الصورة.');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      setUploadError('يرجى اختيار ملف صورة صالح (JPEG أو PNG أو WebP أو AVIF).');
+      return;
+    }
+    setUploadingPortrait(true);
+    setUploadProgress('جارٍ الرفع... 0%');
+    setUploadError(null);
+    setNotice(null);
+    try {
+      const dims = await readImageDimensions(file);
+      const uploaded = await uploadDriveMedia(
+        accessToken,
+        file,
+        driveFolderId || undefined,
+        (pct) => setUploadProgress(`جارٍ الرفع... ${pct}%`)
+      );
+      const asset: MediaAsset = {
+        id: safeId('media'),
+        source: 'drive',
+        driveFileId: uploaded.file.id,
+        driveFolderId: driveFolderId || '',
+        originalUrl: uploaded.publicUrl,
+        fileName: uploaded.file.name,
+        mimeType: uploaded.file.mimeType || file.type || 'image/jpeg',
+        alt: uploaded.file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
+        width: uploaded.file.imageMediaMetadata?.width || dims.width,
+        height: uploaded.file.imageMediaMetadata?.height || dims.height,
+        focalPoint: { x: 50, y: 38 },
+        cropSettings: {
+          aspectRatio: 'original',
+          zoom: 1,
+          crop: { x: 0, y: 0 },
+          objectFit: 'cover',
+        },
+        sortOrder: mediaLibrary.length + 1,
+        isPublic: true,
+        ownerId: userId,
+      };
+      await saveMediaAsset(asset, userId, true);
+      onMediaAdded?.(asset);
+      setForm((f) => ({
+        ...f,
+        portraitMediaId: asset.id,
+        portraitUrl: asset.originalUrl,
+      }));
+      setNotice('تم رفع الصورة الشخصية وإضافتها للمكتبة. اضغط «حفظ التغييرات» لاعتمادها.');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'فشل رفع الصورة.');
+    } finally {
+      setUploadingPortrait(false);
+      setUploadProgress(null);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -554,8 +652,21 @@ export const AboutEditor: React.FC<{
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-4 border border-[#171717]/15 bg-[#F5F3EE] p-5 space-y-4">
-          <h3 className="text-xs font-semibold text-[#6E6C66]">الصورة الشخصية</h3>
-          {form.portraitUrl && (
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold text-[#6E6C66]">الصورة الشخصية</h3>
+            {form.portraitUrl && (
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((f) => ({ ...f, portraitUrl: '', portraitMediaId: '' }))
+                }
+                className="text-[11px] text-[#6B272B] hover:underline cursor-pointer"
+              >
+                إزالة الصورة
+              </button>
+            )}
+          </div>
+          {form.portraitUrl ? (
             <div className="aspect-[3/4] bg-[#ECE8DF] overflow-hidden border border-[#171717]/10">
               <img
                 src={form.portraitUrl}
@@ -564,15 +675,57 @@ export const AboutEditor: React.FC<{
                 className="w-full h-full object-cover"
               />
             </div>
+          ) : (
+            <div className="aspect-[3/4] bg-[#ECE8DF]/45 border border-dashed border-[#171717]/20 flex flex-col items-center justify-center p-4 text-center text-xs text-[#6E6C66] gap-2">
+              <Upload className="w-5 h-5 text-[#92908A]" />
+              <span>لا توجد صورة شخصية بعد</span>
+            </div>
           )}
+
+          {/* Direct Portrait Upload Button */}
+          <div className="space-y-2">
+            {accessToken ? (
+              <label className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                  disabled={uploadingPortrait}
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleUploadPortrait(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+                <Upload className="w-3.5 h-3.5" />
+                <span>
+                  {uploadingPortrait
+                    ? uploadProgress || 'جارٍ رفع الصورة...'
+                    : 'رفع صورة شخصية جديدة'}
+                </span>
+              </label>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void onConnectDrive?.()}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#6B272B] text-[#F5F3EE] hover:bg-[#521D20] transition-colors cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>اربط Google Drive لرفع الصورة</span>
+              </button>
+            )}
+            {uploadError && (
+              <p className="text-[11px] text-[#6B272B] font-medium">{uploadError}</p>
+            )}
+          </div>
+
           <div>
             <label className="block text-[11px] text-[#6E6C66] mb-1">
-              اختيار من مكتبة الوسائط
+              أو اختر من مكتبة الوسائط
             </label>
             <select
               value={form.portraitMediaId || ''}
               onChange={(e) => {
-                const asset = mediaLibrary.find((m) => m.id === e.target.value);
+                const asset = imageLibrary.find((m) => m.id === e.target.value);
                 if (asset) {
                   setForm((f) => ({
                     ...f,
@@ -584,7 +737,7 @@ export const AboutEditor: React.FC<{
               className="w-full px-2.5 py-2 text-xs bg-white border border-[#171717]/20"
             >
               <option value="">اختر صورة من المكتبة...</option>
-              {mediaLibrary.map((m) => (
+              {imageLibrary.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.fileName}
                 </option>
