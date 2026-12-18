@@ -15,11 +15,10 @@ import {
   saveAboutContent,
   saveCategory,
   saveHomepageContent,
-  saveMediaAsset,
   saveSiteSettings,
   slugify,
 } from '../../services/portfolioService';
-import { isVideoMedia, uploadDriveMedia } from '../../services/driveService';
+import { isVideoMedia } from '../../services/driveService';
 import { ConfirmDialog } from '../ConfirmDialog';
 
 type HomepageSectionTab = 'hero' | 'work' | 'services' | 'contact';
@@ -506,30 +505,73 @@ export const HomepageEditor: React.FC<{
   );
 };
 
+const MAX_PORTRAIT_DATA_URL_LENGTH = 450000;
+
+async function compressLocalImageToDataUrl(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('يرجى اختيار ملف صورة صالح (JPEG أو PNG أو WebP أو AVIF).');
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('تعذر قراءة ملف الصورة. جرّب صورة أخرى.'));
+      el.src = objectUrl;
+    });
+
+    const natW = img.naturalWidth || 900;
+    const natH = img.naturalHeight || 1200;
+
+    const dimensionLimits = [
+      { maxW: 900, maxH: 1200 },
+      { maxW: 720, maxH: 960 },
+      { maxW: 540, maxH: 720 },
+    ];
+    const qualities = [0.84, 0.72, 0.6, 0.48];
+    const mimeCandidates: Array<'image/webp' | 'image/jpeg'> = ['image/webp', 'image/jpeg'];
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('المتصفح لا يدعم معالجة الصور حالياً.');
+    }
+
+    for (const limit of dimensionLimits) {
+      const scale = Math.min(1, limit.maxW / natW, limit.maxH / natH);
+      const targetW = Math.max(1, Math.round(natW * scale));
+      const targetH = Math.max(1, Math.round(natH * scale));
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.clearRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      for (const mime of mimeCandidates) {
+        for (const quality of qualities) {
+          const dataUrl = canvas.toDataURL(mime, quality);
+          if (dataUrl.startsWith(`data:${mime}`) && dataUrl.length <= MAX_PORTRAIT_DATA_URL_LENGTH) {
+            return dataUrl;
+          }
+        }
+      }
+    }
+
+    throw new Error('حجم الصورة كبير جداً حتى بعد الضغط. جرّب صورة بدقة أقل.');
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 /* -------------------- ABOUT EDITOR -------------------- */
 export const AboutEditor: React.FC<{
   content: AboutContent;
   mediaLibrary: MediaAsset[];
-  accessToken?: string | null;
-  userId?: string;
-  driveFolderId?: string;
-  onConnectDrive?: () => Promise<void>;
-  onMediaAdded?: (asset: MediaAsset) => void;
   onSaved: () => Promise<void>;
-}> = ({
-  content,
-  mediaLibrary,
-  accessToken = null,
-  userId = '',
-  driveFolderId,
-  onConnectDrive,
-  onMediaAdded,
-  onSaved,
-}) => {
+}> = ({ content, mediaLibrary, onSaved }) => {
   const [form, setForm] = useState<AboutContent>(content);
   const [saving, setSaving] = useState(false);
-  const [uploadingPortrait, setUploadingPortrait] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [processingPortrait, setProcessingPortrait] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -541,78 +583,25 @@ export const AboutEditor: React.FC<{
     (m) => !isVideoMedia(m.mimeType, m.originalUrl)
   );
 
-  const readImageDimensions = (file: File): Promise<{ width: number; height: number }> =>
-    new Promise((resolve) => {
-      const objUrl = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        resolve({ width: img.naturalWidth || 1200, height: img.naturalHeight || 1500 });
-        URL.revokeObjectURL(objUrl);
-      };
-      img.onerror = () => {
-        resolve({ width: 1200, height: 1500 });
-        URL.revokeObjectURL(objUrl);
-      };
-      img.src = objUrl;
-    });
+  const isLocalDataUrl = Boolean(form.portraitUrl && form.portraitUrl.startsWith('data:'));
 
   const handleUploadPortrait = async (file: File | undefined) => {
     if (!file) return;
-    if (!accessToken) {
-      setUploadError('يرجى ربط حساب Google Drive أولاً لرفع الصورة.');
-      return;
-    }
-    if (!file.type.startsWith('image/')) {
-      setUploadError('يرجى اختيار ملف صورة صالح (JPEG أو PNG أو WebP أو AVIF).');
-      return;
-    }
-    setUploadingPortrait(true);
-    setUploadProgress('جارٍ الرفع... 0%');
+    setProcessingPortrait(true);
     setUploadError(null);
     setNotice(null);
     try {
-      const dims = await readImageDimensions(file);
-      const uploaded = await uploadDriveMedia(
-        accessToken,
-        file,
-        driveFolderId || undefined,
-        (pct) => setUploadProgress(`جارٍ الرفع... ${pct}%`)
-      );
-      const asset: MediaAsset = {
-        id: safeId('media'),
-        source: 'drive',
-        driveFileId: uploaded.file.id,
-        driveFolderId: driveFolderId || '',
-        originalUrl: uploaded.publicUrl,
-        fileName: uploaded.file.name,
-        mimeType: uploaded.file.mimeType || file.type || 'image/jpeg',
-        alt: uploaded.file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
-        width: uploaded.file.imageMediaMetadata?.width || dims.width,
-        height: uploaded.file.imageMediaMetadata?.height || dims.height,
-        focalPoint: { x: 50, y: 38 },
-        cropSettings: {
-          aspectRatio: 'original',
-          zoom: 1,
-          crop: { x: 0, y: 0 },
-          objectFit: 'cover',
-        },
-        sortOrder: mediaLibrary.length + 1,
-        isPublic: true,
-        ownerId: userId,
-      };
-      await saveMediaAsset(asset, userId, true);
-      onMediaAdded?.(asset);
+      const dataUrl = await compressLocalImageToDataUrl(file);
       setForm((f) => ({
         ...f,
-        portraitMediaId: asset.id,
-        portraitUrl: asset.originalUrl,
+        portraitMediaId: '',
+        portraitUrl: dataUrl,
       }));
-      setNotice('تم رفع الصورة الشخصية وإضافتها للمكتبة. اضغط «حفظ التغييرات» لاعتمادها.');
+      setNotice('تم تحميل الصورة من جهازك. اضغط «حفظ التغييرات» لاعتمادها في الموقع.');
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'فشل رفع الصورة.');
+      setUploadError(err instanceof Error ? err.message : 'تعذر تحميل الصورة.');
     } finally {
-      setUploadingPortrait(false);
-      setUploadProgress(null);
+      setProcessingPortrait(false);
     }
   };
 
@@ -620,10 +609,13 @@ export const AboutEditor: React.FC<{
     e.preventDefault();
     setSaving(true);
     setNotice(null);
+    setUploadError(null);
     try {
       await saveAboutContent(form);
       await onSaved();
       setNotice('تم تحديث صفحة «نبذة عني» بنجاح.');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'تعذر حفظ التغييرات. حاول مرة أخرى.');
     } finally {
       setSaving(false);
     }
@@ -682,37 +674,31 @@ export const AboutEditor: React.FC<{
             </div>
           )}
 
-          {/* Direct Portrait Upload Button */}
+          {/* Direct Local Portrait Upload Button */}
           <div className="space-y-2">
-            {accessToken ? (
-              <label className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer">
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                  disabled={uploadingPortrait}
-                  className="hidden"
-                  onChange={(e) => {
-                    void handleUploadPortrait(e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
-                <Upload className="w-3.5 h-3.5" />
-                <span>
-                  {uploadingPortrait
-                    ? uploadProgress || 'جارٍ رفع الصورة...'
-                    : 'رفع صورة شخصية جديدة'}
-                </span>
-              </label>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void onConnectDrive?.()}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#6B272B] text-[#F5F3EE] hover:bg-[#521D20] transition-colors cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>اربط Google Drive لرفع الصورة</span>
-              </button>
-            )}
+            <label
+              className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer ${
+                processingPortrait ? 'opacity-70 pointer-events-none' : ''
+              }`}
+            >
+              <input
+                type="file"
+                accept="image/*"
+                disabled={processingPortrait}
+                className="hidden"
+                onChange={(e) => {
+                  void handleUploadPortrait(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+              <Upload className="w-3.5 h-3.5" />
+              <span>
+                {processingPortrait ? 'جارٍ تجهيز الصورة...' : 'رفع صورة من جهازك'}
+              </span>
+            </label>
+            <p className="text-[11px] text-[#6E6C66]">
+              يتم ضغط الصورة تلقائياً وحفظها مع النبذة مباشرة بدون الحاجة إلى Google Drive.
+            </p>
             {uploadError && (
               <p className="text-[11px] text-[#6B272B] font-medium">{uploadError}</p>
             )}
@@ -752,7 +738,8 @@ export const AboutEditor: React.FC<{
               type="text"
               dir="ltr"
               maxLength={1200}
-              value={form.portraitUrl || ''}
+              placeholder={isLocalDataUrl ? 'تم تحميل صورة من جهازك' : 'https://...'}
+              value={isLocalDataUrl ? '' : form.portraitUrl || ''}
               onChange={(e) =>
                 setForm((f) => ({
                   ...f,

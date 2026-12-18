@@ -164,7 +164,7 @@
       "type": "object",
       "properties": {
         "sectionKicker": { "type": "string", "maxLength": 120 },
-        "portraitUrl": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "portraitUrl": { "type": "string", "minLength": 0, "maxLength": 500000 },
         "portraitMediaId": { "type": "string", "maxLength": 128 },
         "headline": { "type": "string", "minLength": 1, "maxLength": 240 },
         "biography": { "type": "string", "minLength": 1, "maxLength": 4000 },

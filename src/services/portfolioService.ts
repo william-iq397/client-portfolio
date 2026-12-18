@@ -486,10 +486,14 @@ export async function saveHomepageContent(content: HomepageContent): Promise<voi
 }
 
 export async function saveAboutContent(content: AboutContent): Promise<void> {
+  const portraitUrl = (content.portraitUrl || '').trim();
+  if (portraitUrl.length > 500000) {
+    throw new Error('حجم الصورة الشخصية كبير جداً. يرجى اختيار صورة أصغر.');
+  }
   try {
     await setDoc(doc(db, 'aboutContent', 'main'), {
       sectionKicker: clampString(content.sectionKicker, 120),
-      portraitUrl: clampString(content.portraitUrl, 1200),
+      portraitUrl,
       portraitMediaId: clampString(content.portraitMediaId, 128),
       headline: clampString(content.headline, 240),
       biography: clampString(content.biography, 4000),

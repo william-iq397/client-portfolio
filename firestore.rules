@@ -182,7 +182,7 @@ service cloud.firestore {
       return data.keys().hasAll(['portraitUrl', 'headline', 'biography', 'philosophy', 'experience', 'skills', 'tools', 'clients', 'updatedAt'])
         && data.keys().hasOnly(['sectionKicker', 'portraitUrl', 'portraitMediaId', 'headline', 'biography', 'philosophy', 'experience', 'skills', 'tools', 'clients', 'updatedAt'])
         && (!('sectionKicker' in data) || (data.sectionKicker is string && data.sectionKicker.size() <= 120))
-        && data.portraitUrl is string && data.portraitUrl.size() >= 1 && data.portraitUrl.size() <= 1200
+        && data.portraitUrl is string && data.portraitUrl.size() <= 500000
         && (!('portraitMediaId' in data) || (data.portraitMediaId is string && data.portraitMediaId.size() <= 128))
         && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 240
         && data.biography is string && data.biography.size() >= 1 && data.biography.size() <= 4000
