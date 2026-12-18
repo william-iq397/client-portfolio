@@ -947,8 +947,9 @@ export const CategoryManager: React.FC<{
 /* -------------------- SITE SETTINGS EDITOR -------------------- */
 export const SiteSettingsEditor: React.FC<{
   settings: SiteSettings;
+  mediaLibrary?: MediaAsset[];
   onSaved: () => Promise<void>;
-}> = ({ settings, onSaved }) => {
+}> = ({ settings, mediaLibrary = [], onSaved }) => {
   const [form, setForm] = useState<SiteSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -1131,40 +1132,273 @@ export const SiteSettingsEditor: React.FC<{
         </div>
       </div>
 
-      {/* SEO */}
-      <div className="border border-[#171717]/15 bg-[#F5F3EE] p-6 space-y-5">
-        <h3 className="font-serif-editorial text-xl font-medium">SEO &amp; Open Graph</h3>
-        <div>
-          <label className="block text-xs font-medium mb-1.5">SEO Page Title *</label>
-          <input
-            type="text"
-            required
-            maxLength={160}
-            value={form.seoTitle}
-            onChange={(e) => setForm((f) => ({ ...f, seoTitle: e.target.value }))}
-            className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20"
-          />
+      {/* SEO & Open Graph */}
+      <div className="border border-[#171717]/15 bg-[#F5F3EE] p-6 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 className="font-serif-editorial text-xl font-medium">
+              SEO, Social Cards &amp; Search Indexing
+            </h3>
+            <p className="text-xs text-[#6E6C66] mt-0.5">
+              All page titles, meta tags, Open Graph cards, favicon, sitemap, and robots rules are driven dynamically from these fields.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            <a
+              href="/sitemap.xml"
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1 border border-[#171717]/20 bg-white hover:bg-[#ECE8DF] font-mono-tabular text-[11px]"
+            >
+              /sitemap.xml
+            </a>
+            <a
+              href="/robots.txt"
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1 border border-[#171717]/20 bg-white hover:bg-[#ECE8DF] font-mono-tabular text-[11px]"
+            >
+              /robots.txt
+            </a>
+          </div>
         </div>
-        <div>
-          <label className="block text-xs font-medium mb-1.5">SEO Meta Description *</label>
-          <textarea
-            rows={2}
-            required
-            maxLength={400}
-            value={form.seoDescription}
-            onChange={(e) => setForm((f) => ({ ...f, seoDescription: e.target.value }))}
-            className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20"
-          />
+
+        {/* Live Search & Social Previews */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-white border border-[#171717]/12 p-4 space-y-1.5">
+            <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#6E6C66]">
+              Google Search Preview
+            </p>
+            <p className="text-xs text-[#202124] truncate">
+              {(form.canonicalUrl || 'https://your-domain.com').replace(/\/+$/, '')}
+            </p>
+            <p className="text-base text-[#1a0dab] leading-snug line-clamp-1">
+              {form.seoTitle || form.studioName || form.designerName}
+            </p>
+            <p className="text-xs text-[#4d5156] leading-relaxed line-clamp-2">
+              {form.seoDescription || 'Add a compelling 120–160 character meta description.'}
+            </p>
+          </div>
+
+          <div className="bg-white border border-[#171717]/12 overflow-hidden flex flex-col">
+            <div className="h-24 bg-[#ECE8DF] overflow-hidden border-b border-[#171717]/10">
+              {form.ogImageUrl ? (
+                <img
+                  src={form.ogImageUrl}
+                  alt="Social share preview"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-[11px] text-[#92908A]">
+                  No Open Graph image selected
+                </div>
+              )}
+            </div>
+            <div className="p-3 space-y-0.5">
+              <p className="font-mono-tabular text-[10px] uppercase text-[#6E6C66] truncate">
+                {(form.canonicalUrl || 'your-domain.com').replace(/^https?:\/\//, '').replace(/\/+$/, '')}
+              </p>
+              <p className="text-xs font-semibold text-[#171717] truncate">
+                {form.seoTitle || form.studioName}
+              </p>
+              <p className="text-[11px] text-[#6E6C66] line-clamp-1">
+                {form.seoDescription}
+              </p>
+            </div>
+          </div>
         </div>
-        <div>
-          <label className="block text-xs font-medium mb-1.5">Open Graph Share Image URL</label>
-          <input
-            type="text"
-            maxLength={1200}
-            value={form.ogImageUrl || ''}
-            onChange={(e) => setForm((f) => ({ ...f, ogImageUrl: e.target.value }))}
-            className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20"
-          />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="md:col-span-2">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-medium">SEO Page Title *</label>
+              <span
+                className={`font-mono-tabular text-[11px] ${
+                  form.seoTitle.length >= 30 && form.seoTitle.length <= 60
+                    ? 'text-[#3D5239]'
+                    : 'text-[#6E6C66]'
+                }`}
+              >
+                {form.seoTitle.length} / 60 optimal
+              </span>
+            </div>
+            <input
+              type="text"
+              required
+              maxLength={160}
+              value={form.seoTitle}
+              onChange={(e) => setForm((f) => ({ ...f, seoTitle: e.target.value }))}
+              placeholder="Studio Name — Graphic Design & Art Direction"
+              className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-medium">SEO Meta Description *</label>
+              <span
+                className={`font-mono-tabular text-[11px] ${
+                  form.seoDescription.length >= 120 && form.seoDescription.length <= 160
+                    ? 'text-[#3D5239]'
+                    : 'text-[#6E6C66]'
+                }`}
+              >
+                {form.seoDescription.length} / 160 optimal
+              </span>
+            </div>
+            <textarea
+              rows={2}
+              required
+              maxLength={400}
+              value={form.seoDescription}
+              onChange={(e) => setForm((f) => ({ ...f, seoDescription: e.target.value }))}
+              placeholder="Summarize the studio practice and disciplines in 1–2 sentences."
+              className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-xs font-medium mb-1.5">
+              SEO Keywords (comma-separated)
+            </label>
+            <input
+              type="text"
+              maxLength={400}
+              value={form.seoKeywords || ''}
+              onChange={(e) => setForm((f) => ({ ...f, seoKeywords: e.target.value }))}
+              placeholder="graphic design, branding, editorial design, packaging, art direction"
+              className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-1.5">
+              Production Site URL (Canonical / Sitemap)
+            </label>
+            <input
+              type="url"
+              maxLength={300}
+              value={form.canonicalUrl || ''}
+              onChange={(e) => setForm((f) => ({ ...f, canonicalUrl: e.target.value }))}
+              placeholder="https://your-domain.com"
+              className="w-full px-3 py-2 text-sm font-mono-tabular bg-white border border-[#171717]/20"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium mb-1.5">X / Twitter Handle</label>
+              <input
+                type="text"
+                maxLength={80}
+                value={form.twitterHandle || ''}
+                onChange={(e) => setForm((f) => ({ ...f, twitterHandle: e.target.value }))}
+                placeholder="@yourstudio"
+                className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1.5">Locale (og:locale)</label>
+              <input
+                type="text"
+                maxLength={20}
+                value={form.seoLocale || 'en_US'}
+                onChange={(e) => setForm((f) => ({ ...f, seoLocale: e.target.value }))}
+                placeholder="en_US"
+                className="w-full px-3 py-2 text-sm font-mono-tabular bg-white border border-[#171717]/20"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium">Open Graph Share Image</label>
+            {mediaLibrary.length > 0 && (
+              <select
+                value={
+                  mediaLibrary.some((m) => m.originalUrl === form.ogImageUrl)
+                    ? form.ogImageUrl || ''
+                    : ''
+                }
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setForm((f) => ({ ...f, ogImageUrl: e.target.value }));
+                  }
+                }}
+                className="w-full px-2.5 py-2 text-xs bg-white border border-[#171717]/20"
+              >
+                <option value="">Choose from Media Library...</option>
+                {mediaLibrary.map((m) => (
+                  <option key={m.id} value={m.originalUrl}>
+                    {m.fileName}
+                  </option>
+                ))}
+              </select>
+            )}
+            <input
+              type="text"
+              maxLength={1200}
+              value={form.ogImageUrl || ''}
+              onChange={(e) => setForm((f) => ({ ...f, ogImageUrl: e.target.value }))}
+              placeholder="https://... or /api/drive/public/..."
+              className="w-full px-3 py-2 text-xs bg-white border border-[#171717]/20"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium">Browser Favicon URL</label>
+            {mediaLibrary.length > 0 && (
+              <select
+                value={
+                  mediaLibrary.some((m) => m.originalUrl === form.faviconUrl)
+                    ? form.faviconUrl || ''
+                    : ''
+                }
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setForm((f) => ({ ...f, faviconUrl: e.target.value }));
+                  }
+                }}
+                className="w-full px-2.5 py-2 text-xs bg-white border border-[#171717]/20"
+              >
+                <option value="">Choose from Media Library...</option>
+                {mediaLibrary.map((m) => (
+                  <option key={m.id} value={m.originalUrl}>
+                    {m.fileName}
+                  </option>
+                ))}
+              </select>
+            )}
+            <input
+              type="text"
+              maxLength={1200}
+              value={form.faviconUrl || ''}
+              onChange={(e) => setForm((f) => ({ ...f, faviconUrl: e.target.value }))}
+              placeholder="Square PNG/SVG/ICO URL"
+              className="w-full px-3 py-2 text-xs bg-white border border-[#171717]/20"
+            />
+          </div>
+
+          <div className="md:col-span-2 pt-2 border-t border-[#171717]/10">
+            <label className="inline-flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.allowIndexing !== false}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, allowIndexing: e.target.checked }))
+                }
+                className="w-4 h-4 accent-[#6B272B]"
+              />
+              <span>
+                <span className="block text-xs font-medium text-[#171717]">
+                  Allow search engines to index this website
+                </span>
+                <span className="block text-[11px] text-[#6E6C66]">
+                  Turn off while drafting to emit <code className="font-mono-tabular">noindex, nofollow</code> and block crawlers in <code className="font-mono-tabular">/robots.txt</code>.
+                </span>
+              </span>
+            </label>
+          </div>
         </div>
       </div>
     </form>

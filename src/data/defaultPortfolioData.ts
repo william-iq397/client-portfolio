@@ -41,6 +41,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   seoDescription:
     'Independent graphic design practice crafting editorial books, tactile packaging, and Swiss-inspired brand systems across Copenhagen, London, and New York.',
   ogImageUrl: ASSET_MONOGRAPH,
+  seoKeywords: 'graphic design, art direction, brand identity, editorial design, packaging, visual identity',
+  canonicalUrl: '',
+  faviconUrl: '',
+  twitterHandle: '',
+  seoLocale: 'en_US',
+  allowIndexing: true,
   driveFolderId: '',
   driveFolderName: 'Studio Portfolio Artworks',
 };

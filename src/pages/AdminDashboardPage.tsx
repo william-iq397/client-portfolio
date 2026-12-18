@@ -39,6 +39,7 @@ import {
   saveProject,
   seedDatabaseFromDefaults,
 } from '../services/portfolioService';
+import { applyNoIndexSeo } from '../lib/seo';
 import type {
   AboutContent,
   Category,
@@ -134,7 +135,7 @@ export const AdminDashboardPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    document.title = 'Studio CMS — Portfolio Management';
+    applyNoIndexSeo('Studio CMS — Portfolio Management');
     const unsubscribe = initAuth((u, tok) => {
       setUser(u);
       setAccessToken(tok);
@@ -143,6 +144,13 @@ export const AdminDashboardPage: React.FC = () => {
     });
     return unsubscribe;
   }, [verifyAdminRole]);
+
+  useEffect(() => {
+    if (siteSettings) {
+      const brand = siteSettings.studioName || siteSettings.designerName;
+      applyNoIndexSeo(brand ? `Studio CMS — ${brand}` : 'Studio CMS', siteSettings);
+    }
+  }, [siteSettings]);
 
   const loadData = useCallback(async () => {
     if (!user || !isAuthorizedAdmin) return;
@@ -899,7 +907,11 @@ export const AdminDashboardPage: React.FC = () => {
 
               {/* SETTINGS TAB */}
               {activeTab === 'settings' && siteSettings && (
-                <SiteSettingsEditor settings={siteSettings} onSaved={loadData} />
+                <SiteSettingsEditor
+                  settings={siteSettings}
+                  mediaLibrary={media}
+                  onSaved={loadData}
+                />
               )}
             </>
           )}

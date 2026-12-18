@@ -7,6 +7,7 @@ import { PublicFooter } from '../components/PublicFooter';
 import { EditorialImage } from '../components/EditorialImage';
 import { fetchPublicPortfolio } from '../services/portfolioService';
 import type { PublicPortfolioBundle } from '../services/portfolioService';
+import { applySiteSeo } from '../lib/seo';
 import {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_CATEGORIES,
@@ -40,9 +41,7 @@ export const PortfolioOnePage: React.FC = () => {
       .then((data) => {
         if (!mounted) return;
         setBundle(data);
-        document.title = data.siteSettings.seoTitle;
-        const metaDesc = document.querySelector('meta[name="description"]');
-        if (metaDesc) metaDesc.setAttribute('content', data.siteSettings.seoDescription);
+        applySiteSeo(data.siteSettings);
       })
       .catch((err) => {
         console.error('Failed to load portfolio from Firestore:', err);

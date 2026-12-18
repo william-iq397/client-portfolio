@@ -204,6 +204,12 @@ export interface SiteSettings {
   seoTitle: string;
   seoDescription: string;
   ogImageUrl?: string;
+  seoKeywords?: string;
+  canonicalUrl?: string;
+  faviconUrl?: string;
+  twitterHandle?: string;
+  seoLocale?: string;
+  allowIndexing?: boolean;
   driveFolderId?: string;
   driveFolderName?: string;
   updatedAt?: unknown;

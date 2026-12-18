@@ -23,7 +23,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
     function isAdmin() {
-      return (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return isSignedIn() && (
+        request.auth.uid == 'ovRcTWT5EhR6AVQiYSu7v2VK1Wu2'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
@@ -121,7 +124,7 @@ service cloud.firestore {
 
     function isValidSiteSettings(data) {
       return data.keys().hasAll(['designerName', 'studioName', 'logoText', 'email', 'seoTitle', 'seoDescription', 'updatedAt'])
-        && data.keys().hasOnly(['designerName', 'studioName', 'logoText', 'logoImageUrl', 'email', 'phone', 'whatsapp', 'instagramUrl', 'behanceUrl', 'linkedinUrl', 'location', 'footerNote', 'seoTitle', 'seoDescription', 'ogImageUrl', 'driveFolderId', 'driveFolderName', 'updatedAt'])
+        && data.keys().hasOnly(['designerName', 'studioName', 'logoText', 'logoImageUrl', 'email', 'phone', 'whatsapp', 'instagramUrl', 'behanceUrl', 'linkedinUrl', 'location', 'footerNote', 'seoTitle', 'seoDescription', 'ogImageUrl', 'seoKeywords', 'canonicalUrl', 'faviconUrl', 'twitterHandle', 'seoLocale', 'allowIndexing', 'driveFolderId', 'driveFolderName', 'updatedAt'])
         && data.designerName is string && data.designerName.size() >= 1 && data.designerName.size() <= 120
         && data.studioName is string && data.studioName.size() >= 1 && data.studioName.size() <= 120
         && data.logoText is string && data.logoText.size() >= 1 && data.logoText.size() <= 80
@@ -137,6 +140,12 @@ service cloud.firestore {
         && data.seoTitle is string && data.seoTitle.size() >= 1 && data.seoTitle.size() <= 160
         && data.seoDescription is string && data.seoDescription.size() >= 1 && data.seoDescription.size() <= 400
         && (!('ogImageUrl' in data) || (data.ogImageUrl is string && data.ogImageUrl.size() <= 1200))
+        && (!('seoKeywords' in data) || (data.seoKeywords is string && data.seoKeywords.size() <= 400))
+        && (!('canonicalUrl' in data) || (data.canonicalUrl is string && data.canonicalUrl.size() <= 300))
+        && (!('faviconUrl' in data) || (data.faviconUrl is string && data.faviconUrl.size() <= 1200))
+        && (!('twitterHandle' in data) || (data.twitterHandle is string && data.twitterHandle.size() <= 80))
+        && (!('seoLocale' in data) || (data.seoLocale is string && data.seoLocale.size() <= 20))
+        && (!('allowIndexing' in data) || data.allowIndexing is bool)
         && (!('driveFolderId' in data) || (data.driveFolderId is string && data.driveFolderId.size() <= 256))
         && (!('driveFolderName' in data) || (data.driveFolderName is string && data.driveFolderName.size() <= 200))
         && data.updatedAt is timestamp;
@@ -240,7 +249,7 @@ service cloud.firestore {
       allow get: if isValidId(settingId);
       allow list: if true;
       allow create: if isAdmin() && isValidId(settingId) && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time;
-      allow update: if isAdmin() && isValidId(settingId) && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['designerName', 'studioName', 'logoText', 'logoImageUrl', 'email', 'phone', 'whatsapp', 'instagramUrl', 'behanceUrl', 'linkedinUrl', 'location', 'footerNote', 'seoTitle', 'seoDescription', 'ogImageUrl', 'driveFolderId', 'driveFolderName', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(settingId) && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['designerName', 'studioName', 'logoText', 'logoImageUrl', 'email', 'phone', 'whatsapp', 'instagramUrl', 'behanceUrl', 'linkedinUrl', 'location', 'footerNote', 'seoTitle', 'seoDescription', 'ogImageUrl', 'seoKeywords', 'canonicalUrl', 'faviconUrl', 'twitterHandle', 'seoLocale', 'allowIndexing', 'driveFolderId', 'driveFolderName', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(settingId);
     }
 

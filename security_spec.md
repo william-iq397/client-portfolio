@@ -2,7 +2,7 @@
 
 ## Data Invariants
 1. **Default-Deny Baseline**: Every path not explicitly matched is denied (`allow read, write: if false;`).
-2. **Admin-Only Content Mutations**: Only authorized admin accounts (authenticated users with a matching document in `/admins/{uid}`) can create, update, or delete projects, categories, media, siteSettings, homepageContent, and aboutContent.
+2. **Admin-Only Content Mutations**: Only authorized admin accounts (the primary studio admin UID `ovRcTWT5EhR6AVQiYSu7v2VK1Wu2`, or any user with a matching document in `/admins/{uid}`) can create, update, or delete projects, categories, media, siteSettings, homepageContent, and aboutContent.
 3. **Draft Privacy**: Public visitors can only `get` or `list` projects where `resource.data.published == true`, and media where `resource.data.isPublic == true`. Queries without `published == true` are rejected by rules.
 4. **PII Isolation**: `/users/{userId}` and `/inquiries/{inquiryId}` are readable only by the owner (for users) or verified admins (for both). Visitors can create `/inquiries/{inquiryId}` only with `status == 'new'`, valid field types, strict key allowlist, and server `request.time` timestamp.
 5. **Immutable & Server Timestamps**: `createdAt` is immutable on update and must equal `request.time` on create; `updatedAt` must equal `request.time` on create and update. `ownerId` cannot be spoofed or changed on update.

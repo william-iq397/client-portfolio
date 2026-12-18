@@ -6,6 +6,7 @@ import { PublicFooter } from '../components/PublicFooter';
 import { ProjectLayoutRenderer } from '../components/ProjectLayoutRenderer';
 import { EditorialImage } from '../components/EditorialImage';
 import { fetchPublicPortfolio, PublicPortfolioBundle } from '../services/portfolioService';
+import { applyNoIndexSeo, applyProjectSeo } from '../lib/seo';
 import {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_CATEGORIES,
@@ -56,19 +57,23 @@ export const ProjectDetailPage: React.FC = () => {
   const project: Project | undefined =
     projectIndex >= 0 ? bundle.projects[projectIndex] : undefined;
 
-  useEffect(() => {
-    if (project) {
-      document.title = `${project.title} — ${bundle.siteSettings.designerName}`;
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) metaDesc.setAttribute('content', project.description.slice(0, 160));
-    }
-  }, [project, bundle.siteSettings.designerName]);
-
   const categoryLookup = useMemo(() => {
     const map = new Map<string, string>();
     bundle.categories.forEach((c) => map.set(c.id, c.name));
     return map;
   }, [bundle.categories]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    if (project) {
+      const catNames = project.categoryIds
+        .map((id) => categoryLookup.get(id))
+        .filter((name): name is string => Boolean(name));
+      applyProjectSeo(project, bundle.siteSettings, catNames);
+    } else {
+      applyNoIndexSeo(`Not Found — ${bundle.siteSettings.studioName || bundle.siteSettings.designerName}`, bundle.siteSettings);
+    }
+  }, [loaded, project, bundle.siteSettings, categoryLookup]);
 
   if (loaded && !project) {
     return (

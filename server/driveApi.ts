@@ -1,5 +1,6 @@
 import express, { Express, Request, Response } from 'express';
 import crypto from 'crypto';
+import { buildRobotsTxt, buildSitemapXml } from './seo';
 
 const DRIVE_ID_REGEX = /^[a-zA-Z0-9_-]{5,128}$/;
 const SESSION_ID_REGEX = /^[a-f0-9]{16,64}$/;
@@ -170,6 +171,30 @@ export function registerDriveRoutes(app: Express): void {
   // Health endpoint
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok' });
+  });
+
+  // Dynamic CMS-driven robots.txt & sitemap.xml
+  app.get('/robots.txt', async (req: Request, res: Response) => {
+    try {
+      const txt = await buildRobotsTxt(req);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(txt);
+    } catch {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n');
+    }
+  });
+
+  app.get('/sitemap.xml', async (req: Request, res: Response) => {
+    try {
+      const xml = await buildSitemapXml(req);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(xml);
+    } catch {
+      res.status(500).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+    }
   });
 
   // 1. List Drive folders
