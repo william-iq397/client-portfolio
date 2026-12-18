@@ -1,7 +1,7 @@
 import type { DriveFileItem, DriveFolder } from '../types/portfolio';
 
-const CHUNK_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB (multiple of Google Drive's 256 KB requirement)
-const SINGLE_UPLOAD_THRESHOLD = 10 * 1024 * 1024; // 10 MB
+const CHUNK_SIZE_BYTES = 3 * 1024 * 1024; // 3 MB (multiple of 256 KB; safely under Vercel 4.5 MB request limit)
+const SINGLE_UPLOAD_THRESHOLD = 3.5 * 1024 * 1024; // 3.5 MB
 
 export function isVideoMedia(mimeType?: string, url?: string): boolean {
   if (mimeType && mimeType.toLowerCase().startsWith('video/')) return true;
@@ -96,6 +96,7 @@ export async function uploadDriveMedia(
   }
 
   const sessionId: string = sessionData.sessionId;
+  const sessionToken: string = sessionData.sessionToken || '';
   let offset = 0;
 
   while (offset < file.size) {
@@ -109,6 +110,7 @@ export async function uploadDriveMedia(
         ...(await authHeaders(token)),
         'Content-Type': 'application/octet-stream',
         'X-Upload-Range': rangeHeader,
+        ...(sessionToken ? { 'X-Upload-Session-Token': sessionToken } : {}),
       },
       body: chunkBlob,
     });
