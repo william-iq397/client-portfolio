@@ -403,7 +403,7 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
           email: settings.email ? `mailto:${settings.email}` : undefined,
           telephone: settings.phone || undefined,
           sameAs: sameAs.length > 0 ? sameAs : undefined,
-          jobTitle: settings.footerNote || 'Graphic Designer & Art Director',
+          jobTitle: settings.footerNote || undefined,
         },
       ],
     };

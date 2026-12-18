@@ -17,8 +17,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   open,
   title,
   description,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel = 'تأكيد',
+  cancelLabel = 'إلغاء',
   danger = true,
   loading = false,
   onConfirm,
@@ -28,7 +28,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171717]/60 p-4"
+      dir="rtl"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171717]/60 p-4 font-arabic"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -37,7 +38,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div className="flex items-start justify-between gap-4 mb-4">
           <h3
             id="confirm-dialog-title"
-            className="font-serif-editorial text-2xl font-medium text-[#171717]"
+            className="text-xl font-semibold text-[#171717]"
           >
             {title}
           </h3>
@@ -45,7 +46,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onCancel}
             className="p-1 text-[#6E6C66] hover:text-[#171717] transition-colors cursor-pointer"
-            aria-label="Close confirmation"
+            aria-label="إغلاق نافذة التأكيد"
           >
             <X className="w-4 h-4" />
           </button>
@@ -70,7 +71,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 : 'bg-[#171717] hover:bg-[#333333]'
             }`}
           >
-            {loading ? 'Processing...' : confirmLabel}
+            {loading ? 'جارٍ التنفيذ...' : confirmLabel}
           </button>
         </div>
       </div>

@@ -82,7 +82,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
       setFolders(folderList);
       setDriveFiles(fileList);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to reach Google Drive');
+      setErrorMsg(err instanceof Error ? err.message : 'تعذّر الاتصال بـ Google Drive');
     } finally {
       setLoadingDrive(false);
     }
@@ -99,11 +99,11 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
     const updated: SiteSettings = {
       ...settings,
       driveFolderId: folderId,
-      driveFolderName: folder?.name || 'Selected Folder',
+      driveFolderName: folder?.name || 'المجلد المحدد',
     };
     await saveSiteSettings(updated);
     onSettingsUpdated(updated);
-    setNotice(`Active Drive folder set to "${updated.driveFolderName}".`);
+    setNotice(`تم اختيار المجلد النشط: «${updated.driveFolderName}».`);
   };
 
   const handleCreateFolder = async (e: React.FormEvent) => {
@@ -121,9 +121,9 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
       await saveSiteSettings(updated);
       onSettingsUpdated(updated);
       setNewFolderName('');
-      setNotice(`Created and selected Google Drive folder "${folder.name}".`);
+      setNotice(`تم إنشاء مجلد «${folder.name}» في Google Drive واختياره.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to create folder');
+      setErrorMsg(err instanceof Error ? err.message : 'فشل إنشاء المجلد');
     }
   };
 
@@ -160,7 +160,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
   const handleUploadFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     if (!accessToken) {
-      setErrorMsg('Please connect Google Drive first to upload images or videos.');
+      setErrorMsg('يرجى ربط حساب Google Drive أولاً لرفع الصور أو الفيديوهات.');
       return;
     }
     setUploading(true);
@@ -171,14 +171,14 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
       const fileArray = Array.from(files);
       for (let i = 0; i < fileArray.length; i++) {
         const file = fileArray[i];
-        setUploadProgress(`Uploading ${file.name} (${i + 1}/${fileArray.length})... 0%`);
+        setUploadProgress(`جارٍ رفع ${file.name} (${i + 1}/${fileArray.length})... 0%`);
         const dims = await readMediaDimensions(file);
         const uploaded = await uploadDriveMedia(
           accessToken,
           file,
           settings.driveFolderId || undefined,
           (pct) => {
-            setUploadProgress(`Uploading ${file.name} (${i + 1}/${fileArray.length})... ${pct}%`);
+            setUploadProgress(`جارٍ رفع ${file.name} (${i + 1}/${fileArray.length})... ${pct}%`);
           }
         );
 
@@ -220,9 +220,9 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
       }
       await onReload();
       await loadDriveContext();
-      setNotice(`Uploaded ${fileArray.length} media file(s) to Google Drive and synced metadata.`);
+      setNotice(`تم رفع ${fileArray.length} ملف بنجاح إلى Google Drive ومزامنته مع المكتبة.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Upload failed');
+      setErrorMsg(err instanceof Error ? err.message : 'فشل رفع الملف');
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -232,7 +232,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
   const handleImportExistingDriveFile = async (file: DriveFileItem) => {
     const alreadyExists = media.some((m) => m.driveFileId === file.id);
     if (alreadyExists) {
-      setNotice(`"${file.name}" is already linked in your CMS media library.`);
+      setNotice(`الملف «${file.name}» مضاف مسبقاً إلى المكتبة.`);
       return;
     }
     const isVid = (file.mimeType || '').startsWith('video/');
@@ -268,12 +268,12 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
     };
     await saveMediaAsset(asset, userId, true);
     await onReload();
-    setNotice(`Imported "${file.name}" from Google Drive into portfolio library.`);
+    setNotice(`تم استيراد «${file.name}» من Google Drive إلى مكتبة الموقع.`);
   };
 
   const handleVerifyDriveFiles = async () => {
     if (!accessToken) {
-      setErrorMsg('Connect Google Drive to verify file availability.');
+      setErrorMsg('اربط Google Drive للتحقق من توفر الملفات.');
       return;
     }
     setCheckingAvailability(true);
@@ -286,7 +286,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
     }
     setAvailabilityMap(nextMap);
     setCheckingAvailability(false);
-    setNotice(`Verified ${driveAssets.length} Google Drive media reference(s).`);
+    setNotice(`تم فحص ${driveAssets.length} ملف في Google Drive.`);
   };
 
   const confirmDeleteAsset = async () => {
@@ -299,9 +299,9 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
       await deleteMediaAsset(deleteTarget.id);
       await onReload();
       if (accessToken) await loadDriveContext();
-      setNotice(`Removed "${deleteTarget.fileName}" from library.`);
+      setNotice(`تم حذف «${deleteTarget.fileName}» من المكتبة.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to delete media asset');
+      setErrorMsg(err instanceof Error ? err.message : 'فشل حذف الملف');
     } finally {
       setMutating(false);
       setDeleteTarget(null);
@@ -332,9 +332,9 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
         false
       );
       await onReload();
-      setNotice(`Replaced "${asset.fileName}" with "${file.name}" in Google Drive.`);
+      setNotice(`تم استبدال «${asset.fileName}» بملف «${file.name}».`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to replace media');
+      setErrorMsg(err instanceof Error ? err.message : 'فشل استبدال الملف');
     } finally {
       setMutating(false);
       setReplaceTarget(null);
@@ -343,19 +343,29 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Drive Connection & Folder Control */}
+      <div className="border-b border-[#171717]/12 pb-4">
+        <h2 className="text-2xl md:text-3xl font-semibold">مكتبة الوسائط و Google Drive</h2>
+        <p className="text-xs text-[#6E6C66] mt-0.5">
+          ارفع الصور والفيديوهات في 3 خطوات بسيطة ثم استخدمها داخل المشاريع وصفحة النبذة.
+        </p>
+      </div>
+
+      {/* Step 1: Drive Connection & Folder Control */}
       <div className="border border-[#171717]/15 bg-[#F5F3EE] p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <HardDrive className="w-5 h-5 text-[#6B272B] mt-0.5 shrink-0" />
+            <span className="w-6 h-6 shrink-0 rounded-full bg-[#171717] text-[#F5F3EE] text-xs font-mono-tabular flex items-center justify-center mt-0.5">
+              1
+            </span>
             <div>
-              <h3 className="font-serif-editorial text-2xl font-medium text-[#171717]">
-                Google Drive Media &amp; Video Storage
+              <h3 className="text-lg font-semibold text-[#171717] flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-[#6B272B]" />
+                <span>ربط Google Drive واختيار المجلد</span>
               </h3>
               <p className="text-xs text-[#6E6C66] mt-0.5">
                 {accessToken
-                  ? `Connected · Active Folder: ${settings.driveFolderName || 'Drive Root'}`
-                  : 'Connect Google Drive to browse folders, upload images and videos, and verify Drive files.'}
+                  ? `متصل بنجاح · المجلد النشط: ${settings.driveFolderName || 'المجلد الرئيسي (Root)'}`
+                  : 'اربط حساب Google Drive لتصفح المجلدات ورفع الصور والفيديوهات مباشرة.'}
               </p>
             </div>
           </div>
@@ -367,7 +377,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
                 onClick={onRefreshToken}
                 className="px-4 py-2 text-xs font-medium bg-[#6B272B] text-[#F5F3EE] hover:bg-[#521D20] transition-colors cursor-pointer"
               >
-                Connect Google Drive
+                ربط Google Drive
               </button>
             ) : (
               <button
@@ -377,7 +387,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[#171717]/20 hover:bg-[#ECE8DF] transition-colors cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${checkingAvailability ? 'animate-spin' : ''}`} />
-                <span>Verify Drive Files</span>
+                <span>فحص الملفات</span>
               </button>
             )}
           </div>
@@ -387,14 +397,14 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
           <div className="pt-4 border-t border-[#171717]/10 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
             <div className="lg:col-span-5">
               <label className="block text-xs font-medium text-[#171717] mb-1.5">
-                Dedicated Portfolio Folder
+                المجلد المخصص للموقع
               </label>
               <select
                 value={settings.driveFolderId || ''}
                 onChange={(e) => handleSelectFolder(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
               >
-                <option value="">All Drive Images &amp; Videos (Root)</option>
+                <option value="">كل الصور والفيديوهات (المجلد الرئيسي)</option>
                 {folders.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
@@ -406,14 +416,14 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
             <form onSubmit={handleCreateFolder} className="lg:col-span-7 flex gap-2">
               <div className="flex-1">
                 <label className="block text-xs font-medium text-[#171717] mb-1.5">
-                  Or Create New Folder
+                  أو أنشئ مجلداً جديداً
                 </label>
                 <input
                   type="text"
                   maxLength={120}
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
-                  placeholder="Studio Portfolio Artworks"
+                  placeholder="صور وأعمال الموقع"
                   className="w-full px-3 py-2 text-xs bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
                 />
               </div>
@@ -423,13 +433,22 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
                 className="self-end inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer disabled:opacity-40"
               >
                 <FolderPlus className="w-3.5 h-3.5" />
-                <span>Create</span>
+                <span>إنشاء</span>
               </button>
             </form>
           </div>
         )}
+      </div>
 
-        {/* Upload Dropzone */}
+      {/* Step 2: Upload Dropzone */}
+      <div className="border border-[#171717]/15 bg-[#F5F3EE] p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="w-6 h-6 shrink-0 rounded-full bg-[#171717] text-[#F5F3EE] text-xs font-mono-tabular flex items-center justify-center">
+            2
+          </span>
+          <h3 className="text-lg font-semibold text-[#171717]">رفع الصور والفيديوهات</h3>
+        </div>
+
         <label className="block border border-dashed border-[#171717]/30 bg-[#ECE8DF]/40 hover:bg-[#ECE8DF]/70 transition-colors p-6 text-center cursor-pointer">
           <input
             type="file"
@@ -445,17 +464,19 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
           <Upload className="w-5 h-5 mx-auto text-[#6B272B] mb-2" />
           <p className="text-xs font-medium text-[#171717]">
             {uploading
-              ? uploadProgress || 'Uploading media to Google Drive...'
+              ? uploadProgress || 'جارٍ رفع الملفات إلى Google Drive...'
               : accessToken
-              ? 'Click to upload images or videos directly to Google Drive'
-              : 'Connect Google Drive above to upload new images or videos'}
+              ? 'اضغط هنا لاختيار الصور أو الفيديوهات ورفعها مباشرة'
+              : 'اربط Google Drive في الخطوة 1 أولاً لتفعيل الرفع'}
           </p>
           <p className="text-[11px] text-[#6E6C66] mt-1">
-            Images (JPEG, PNG, WebP, AVIF up to 15 MB) &amp; Videos (MP4, WebM, MOV up to 500 MB via chunked resumable upload)
+            صور (JPEG، PNG، WebP، AVIF حتى 15 ميجابايت) وفيديوهات (MP4، WebM، MOV حتى 500 ميجابايت)
           </p>
         </label>
 
-        {notice && <p className="text-xs text-[#171717] bg-[#ECE8DF] px-3.5 py-2">{notice}</p>}
+        {notice && (
+          <p className="text-xs text-[#171717] bg-[#ECE8DF] px-3.5 py-2">{notice}</p>
+        )}
         {errorMsg && <p className="text-xs text-[#6B272B] font-medium">{errorMsg}</p>}
       </div>
 
@@ -463,10 +484,10 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
       {accessToken && driveFiles.length > 0 && (
         <div className="border border-[#171717]/15 bg-[#F5F3EE] p-6">
           <div className="flex items-center justify-between mb-4">
-            <h4 className="text-xs font-medium uppercase tracking-wider text-[#6E6C66]">
-              Google Drive Folder Contents ({driveFiles.length})
+            <h4 className="text-xs font-semibold text-[#6E6C66]">
+              ملفات موجودة في مجلد Google Drive ({driveFiles.length})
             </h4>
-            {loadingDrive && <span className="text-xs text-[#92908A]">Syncing...</span>}
+            {loadingDrive && <span className="text-xs text-[#92908A]">جارٍ المزامنة...</span>}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {driveFiles.map((df) => {
@@ -478,11 +499,15 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
                   className="border border-[#171717]/12 p-2.5 bg-[#ECE8DF]/30 flex flex-col justify-between gap-2"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-1 text-[10px] font-mono-tabular uppercase text-[#6B272B]">
+                    <div className="flex items-center gap-1 text-[10px] font-medium text-[#6B272B]">
                       {isVid && <Film className="w-3 h-3" />}
-                      <span>{isVid ? 'Video' : 'Image'}</span>
+                      <span>{isVid ? 'فيديو' : 'صورة'}</span>
                     </div>
-                    <p className="text-[11px] font-medium text-[#171717] truncate" title={df.name}>
+                    <p
+                      dir="ltr"
+                      className="text-[11px] font-medium text-[#171717] truncate text-left"
+                      title={df.name}
+                    >
                       {df.name}
                     </p>
                   </div>
@@ -496,7 +521,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
                         : 'bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B]'
                     }`}
                   >
-                    {linked ? 'In Library' : 'Import to CMS'}
+                    {linked ? 'مضاف للمكتبة' : 'استيراد'}
                   </button>
                 </div>
               );
@@ -505,106 +530,117 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
         </div>
       )}
 
-      {/* Portfolio Media Library */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-serif-editorial text-2xl font-medium">
-            Portfolio Media Library ({media.length})
+      {/* Step 3: Portfolio Media Library */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="w-6 h-6 shrink-0 rounded-full bg-[#171717] text-[#F5F3EE] text-xs font-mono-tabular flex items-center justify-center">
+            3
+          </span>
+          <h3 className="text-lg font-semibold">
+            مكتبة وسائط الموقع ({media.length})
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {media.map((asset) => {
-            const availStatus = availabilityMap[asset.id];
-            const isVid = isVideoMedia(asset.mimeType, asset.originalUrl);
-            return (
-              <div
-                key={asset.id}
-                className="border border-[#171717]/15 bg-[#F5F3EE] flex flex-col justify-between"
-              >
-                <div>
-                  <EditorialImage
-                    src={asset.originalUrl}
-                    alt={asset.alt}
-                    mimeType={asset.mimeType}
-                    driveFileId={asset.driveFileId}
-                    aspectRatio={asset.cropSettings?.aspectRatio || (isVid ? '16:9' : '4:3')}
-                    focalPoint={asset.focalPoint}
-                    cropSettings={asset.cropSettings}
-                    videoInteractive
-                  />
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-[#171717] truncate">
-                        {asset.fileName}
-                      </p>
-                      <span className="font-mono-tabular text-[11px] text-[#6E6C66] shrink-0">
-                        {isVid ? 'Video' : 'Image'} · {asset.source === 'drive' ? 'Drive' : 'Studio'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#6E6C66] font-mono-tabular">
-                      <span>
-                        {asset.width}×{asset.height}
-                      </span>
-                      <span>
-                        Ratio: {asset.cropSettings?.aspectRatio || 'original'}
-                      </span>
-                    </div>
-                    {availStatus === false && (
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#6B272B] font-medium pt-1">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>File deleted or unavailable in Google Drive</span>
+        {media.length === 0 ? (
+          <div className="border border-dashed border-[#171717]/20 bg-[#F5F3EE] p-10 text-center text-xs text-[#6E6C66]">
+            لا توجد صور أو فيديوهات في المكتبة بعد. ارفع ملفاتك من الخطوة 2 بالأعلى.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {media.map((asset) => {
+              const availStatus = availabilityMap[asset.id];
+              const isVid = isVideoMedia(asset.mimeType, asset.originalUrl);
+              return (
+                <div
+                  key={asset.id}
+                  className="border border-[#171717]/15 bg-[#F5F3EE] flex flex-col justify-between"
+                >
+                  <div>
+                    <EditorialImage
+                      src={asset.originalUrl}
+                      alt={asset.alt}
+                      mimeType={asset.mimeType}
+                      driveFileId={asset.driveFileId}
+                      aspectRatio={asset.cropSettings?.aspectRatio || (isVid ? '16:9' : '4:3')}
+                      focalPoint={asset.focalPoint}
+                      cropSettings={asset.cropSettings}
+                      videoInteractive
+                    />
+                    <div className="p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <p
+                          dir="ltr"
+                          className="text-sm font-medium text-[#171717] truncate text-left"
+                        >
+                          {asset.fileName}
+                        </p>
+                        <span className="text-[11px] text-[#6E6C66] shrink-0">
+                          {isVid ? 'فيديو' : 'صورة'} · {asset.source === 'drive' ? 'Drive' : 'محلي'}
+                        </span>
                       </div>
-                    )}
-                    {availStatus === true && (
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#171717]/70 pt-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Drive file verified</span>
+                      <div className="flex items-center justify-between text-[11px] text-[#6E6C66] font-mono-tabular">
+                        <span>
+                          {asset.width}×{asset.height}
+                        </span>
+                        <span>الأبعاد: {asset.cropSettings?.aspectRatio || 'original'}</span>
                       </div>
-                    )}
+                      {availStatus === false && (
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#6B272B] font-medium pt-1">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          <span>الملف محذوف أو غير متاح في Google Drive</span>
+                        </div>
+                      )}
+                      {availStatus === true && (
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#171717]/70 pt-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>تم التحقق من الملف بنجاح</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <div className="px-4 py-3 border-t border-[#171717]/10 flex items-center justify-between gap-2 bg-[#ECE8DF]/30">
-                  <button
-                    type="button"
-                    onClick={() => setEditingAsset(asset)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171717] hover:text-[#6B272B] cursor-pointer"
-                  >
-                    <Crop className="w-3.5 h-3.5" />
-                    <span>{isVid ? 'Frame & Ratio' : 'Crop & Frame'}</span>
-                  </button>
-
-                  <div className="flex items-center gap-3">
-                    {asset.source === 'drive' && accessToken && !isVid && (
-                      <label className="text-xs text-[#6E6C66] hover:text-[#171717] cursor-pointer">
-                        <input
-                          type="file"
-                          accept={ACCEPTED_MEDIA_TYPES}
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) setReplaceTarget({ asset, file: f });
-                            e.target.value = '';
-                          }}
-                        />
-                        Replace
-                      </label>
-                    )}
+                  <div className="px-4 py-3 border-t border-[#171717]/10 flex items-center justify-between gap-2 bg-[#ECE8DF]/30">
                     <button
                       type="button"
-                      onClick={() => setDeleteTarget(asset)}
-                      className="p-1 text-[#6E6C66] hover:text-[#6B272B] transition-colors cursor-pointer"
-                      aria-label={`Delete ${asset.fileName}`}
+                      onClick={() => setEditingAsset(asset)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171717] hover:text-[#6B272B] cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Crop className="w-3.5 h-3.5" />
+                      <span>{isVid ? 'ضبط الإطار' : 'قص وتأطير'}</span>
                     </button>
+
+                    <div className="flex items-center gap-3">
+                      {asset.source === 'drive' && accessToken && !isVid && (
+                        <label className="text-xs text-[#6E6C66] hover:text-[#171717] cursor-pointer">
+                          <input
+                            type="file"
+                            accept={ACCEPTED_MEDIA_TYPES}
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) setReplaceTarget({ asset, file: f });
+                              e.target.value = '';
+                            }}
+                          />
+                          استبدال
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(asset)}
+                        className="p-1 text-[#6E6C66] hover:text-[#6B272B] transition-colors cursor-pointer"
+                        aria-label={`حذف ${asset.fileName}`}
+                        title="حذف الملف"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {editingAsset && (
@@ -613,7 +649,7 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
           onSave={async (updated) => {
             await saveMediaAsset(updated, userId, false);
             await onReload();
-            setNotice(`Saved display framing for "${updated.fileName}".`);
+            setNotice(`تم حفظ إعدادات عرض «${updated.fileName}».`);
           }}
           onClose={() => setEditingAsset(null)}
         />
@@ -621,13 +657,13 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Media Asset?"
+        title="حذف الملف؟"
         description={
           deleteTarget?.source === 'drive'
-            ? `Permanently delete "${deleteTarget?.fileName}" from Google Drive and remove its metadata from Firestore? This cannot be undone.`
-            : `Remove "${deleteTarget?.fileName}" from your media library?`
+            ? `هل تريد حذف «${deleteTarget?.fileName}» نهائياً من Google Drive ومن قاعدة البيانات؟ لا يمكن التراجع عن ذلك.`
+            : `هل تريد إزالة «${deleteTarget?.fileName}» من مكتبة الوسائط؟`
         }
-        confirmLabel="Delete Media"
+        confirmLabel="حذف الملف"
         loading={mutating}
         onConfirm={confirmDeleteAsset}
         onCancel={() => setDeleteTarget(null)}
@@ -635,9 +671,9 @@ export const MediaDriveManager: React.FC<MediaDriveManagerProps> = ({
 
       <ConfirmDialog
         open={Boolean(replaceTarget)}
-        title="Replace File in Google Drive?"
-        description={`Replace the existing Drive file "${replaceTarget?.asset.fileName}" with "${replaceTarget?.file.name}"? Existing project references will update automatically.`}
-        confirmLabel="Replace File"
+        title="استبدال الملف في Google Drive؟"
+        description={`سيتم استبدال الملف «${replaceTarget?.asset.fileName}» بالملف «${replaceTarget?.file.name}» مع تحديث الروابط تلقائياً في جميع المشاريع.`}
+        confirmLabel="استبدال الملف"
         danger={false}
         loading={mutating}
         onConfirm={confirmReplaceAsset}

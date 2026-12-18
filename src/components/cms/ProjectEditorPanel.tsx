@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Eye, Save, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, Eye, Save, X } from 'lucide-react';
 import type { Category, GridSpanVariant, MediaAsset, Project } from '../../types/portfolio';
 import { saveProject, slugify } from '../../services/portfolioService';
 import { isVideoMedia } from '../../services/driveService';
@@ -32,6 +32,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [showAdvancedDisplay, setShowAdvancedDisplay] = useState(false);
 
   const toggleCategory = (catId: string) => {
     setForm((prev) => {
@@ -58,7 +59,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
   const handleSave = async (publishState?: boolean) => {
     setErrorMsg(null);
     if (!form.title.trim()) {
-      setErrorMsg('Project title is required.');
+      setErrorMsg('عنوان المشروع مطلوب.');
       return;
     }
     setSaving(true);
@@ -77,7 +78,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
       await saveProject(finalProject, userId, isNew);
       await onSaved();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save project');
+      setErrorMsg(err instanceof Error ? err.message : 'فشل حفظ المشروع');
     } finally {
       setSaving(false);
     }
@@ -87,33 +88,34 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
     <div className="space-y-8">
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#171717]/12 pb-5">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onCancel}
-            className="p-2 border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer"
-            aria-label="Back to projects"
+            className="p-2 border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer shrink-0"
+            aria-label="العودة إلى المشاريع"
+            title="العودة إلى المشاريع"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4" />
           </button>
-          <div>
-            <p className="text-[11px] font-mono-tabular uppercase tracking-wider text-[#6B272B]">
-              {isNew ? 'New Commission' : 'Editing Commission'}
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[#6B272B]">
+              {isNew ? 'مشروع جديد' : 'تعديل مشروع'}
             </p>
-            <h2 className="font-serif-editorial text-2xl md:text-3xl font-medium">
-              {form.title || 'Untitled Project'}
+            <h2 className="text-xl md:text-2xl font-semibold truncate">
+              {form.title || 'مشروع بدون عنوان'}
             </h2>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setPreviewOpen(true)}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>Preview</span>
+            <span>معاينة</span>
           </button>
           <button
             type="button"
@@ -121,7 +123,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
             onClick={() => handleSave(false)}
             className="px-4 py-2 text-xs font-medium border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer disabled:opacity-50"
           >
-            Save Draft
+            حفظ كمسودة
           </button>
           <button
             type="button"
@@ -130,7 +132,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
             className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{saving ? 'Saving...' : 'Publish Project'}</span>
+            <span>{saving ? 'جارٍ الحفظ...' : 'نشر المشروع'}</span>
           </button>
         </div>
       </div>
@@ -147,7 +149,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-medium text-[#171717] mb-1.5">
-                Project Title *
+                عنوان المشروع *
               </label>
               <input
                 type="text"
@@ -160,26 +162,29 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
                     slug: isNew ? slugify(e.target.value) : f.slug,
                   }))
                 }
+                placeholder="مثال: هوية دار نشر"
                 className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-[#171717] mb-1.5">
-                URL Slug
+                رابط الصفحة (Slug)
               </label>
               <input
                 type="text"
+                dir="ltr"
                 maxLength={160}
                 value={form.slug}
                 onChange={(e) => setForm((f) => ({ ...f, slug: slugify(e.target.value) }))}
-                className="w-full px-3 py-2 text-sm font-mono-tabular bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
+                placeholder="project-slug"
+                className="w-full px-3 py-2 text-sm text-left font-mono-tabular bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-[#171717] mb-1.5">
-              Editorial Subtitle
+              عنوان فرعي مختصر
             </label>
             <input
               type="text"
@@ -193,7 +198,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <div>
               <label className="block text-xs font-medium text-[#171717] mb-1.5">
-                Client *
+                العميل *
               </label>
               <input
                 type="text"
@@ -205,25 +210,26 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-[#171717] mb-1.5">
-                Year *
+                السنة *
               </label>
               <input
                 type="text"
+                dir="ltr"
                 maxLength={20}
                 value={form.year}
                 onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
-                className="w-full px-3 py-2 text-sm font-mono-tabular bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
+                className="w-full px-3 py-2 text-sm text-left font-mono-tabular bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-[#171717] mb-1.5">
-                Services (comma separated)
+                الخدمات (مفصولة بفاصلة)
               </label>
               <input
                 type="text"
                 value={servicesInput}
                 onChange={(e) => setServicesInput(e.target.value)}
-                placeholder="Identity, Monograph, Print"
+                placeholder="هوية بصرية, طباعة, تغليف"
                 className="w-full px-3 py-2 text-sm bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
               />
             </div>
@@ -231,7 +237,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-[#171717] mb-1.5">
-              Project Narrative *
+              وصف المشروع *
             </label>
             <textarea
               rows={3}
@@ -244,7 +250,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-[#171717] mb-1.5">
-              Creative Brief &amp; Approach
+              فكرة العمل والمنهجية (اختياري)
             </label>
             <textarea
               rows={3}
@@ -256,15 +262,13 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
           </div>
         </div>
 
-        {/* Right Sidebar Metadata */}
+        {/* Side Metadata */}
         <div className="lg:col-span-4 space-y-6">
           <div className="border border-[#171717]/15 bg-[#F5F3EE] p-5 space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E6C66]">
-              Visibility &amp; Grid Placement
-            </h3>
+            <h3 className="text-xs font-semibold text-[#6E6C66]">حالة الظهور</h3>
 
             <label className="flex items-center justify-between text-xs cursor-pointer">
-              <span className="font-medium text-[#171717]">Published on Portfolio</span>
+              <span className="font-medium text-[#171717]">منشور في الموقع</span>
               <input
                 type="checkbox"
                 checked={form.published}
@@ -274,7 +278,7 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
             </label>
 
             <label className="flex items-center justify-between text-xs cursor-pointer">
-              <span className="font-medium text-[#171717]">Featured Commission</span>
+              <span className="font-medium text-[#171717]">مشروع مميز (Featured)</span>
               <input
                 type="checkbox"
                 checked={form.featured}
@@ -283,47 +287,67 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
               />
             </label>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#6E6C66] mb-1">
-                Editorial Grid Span
-              </label>
-              <select
-                value={form.gridSpan || 'standard'}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, gridSpan: e.target.value as GridSpanVariant }))
-                }
-                className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#171717]/20"
+            {/* Collapsible advanced display options */}
+            <div className="pt-3 border-t border-[#171717]/10">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedDisplay((v) => !v)}
+                className="w-full flex items-center justify-between text-[11px] font-medium text-[#6E6C66] hover:text-[#171717] cursor-pointer"
               >
-                <option value="wide">Wide (7 cols)</option>
-                <option value="tall">Tall Asymmetric (5 cols)</option>
-                <option value="editorial">Offset Editorial (6 cols)</option>
-                <option value="standard">Balanced (6 cols)</option>
-              </select>
-            </div>
+                <span>إعدادات عرض متقدمة</span>
+                {showAdvancedDisplay ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
 
-            <div>
-              <label className="block text-[11px] font-medium text-[#6E6C66] mb-1">
-                Cover Aspect Ratio
-              </label>
-              <select
-                value={form.coverAspectRatio || '4:3'}
-                onChange={(e) => setForm((f) => ({ ...f, coverAspectRatio: e.target.value }))}
-                className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#171717]/20"
-              >
-                <option value="original">Original</option>
-                <option value="1:1">1:1 Square</option>
-                <option value="4:5">4:5 Portrait</option>
-                <option value="3:2">3:2 Landscape</option>
-                <option value="16:9">16:9 Widescreen</option>
-              </select>
+              {showAdvancedDisplay && (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#6E6C66] mb-1">
+                      حجم البطاقة في الشبكة
+                    </label>
+                    <select
+                      value={form.gridSpan || 'standard'}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, gridSpan: e.target.value as GridSpanVariant }))
+                      }
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#171717]/20"
+                    >
+                      <option value="wide">عريض (7 أعمدة)</option>
+                      <option value="tall">عمودي غير متماثل (5 أعمدة)</option>
+                      <option value="editorial">تحريري متوازن (6 أعمدة)</option>
+                      <option value="standard">قياسي (6 أعمدة)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#6E6C66] mb-1">
+                      نسبة أبعاد صورة الغلاف
+                    </label>
+                    <select
+                      value={form.coverAspectRatio || '4:3'}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, coverAspectRatio: e.target.value }))
+                      }
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#171717]/20"
+                    >
+                      <option value="original">الأصلي</option>
+                      <option value="1:1">1:1 مربع</option>
+                      <option value="4:5">4:5 عمودي</option>
+                      <option value="3:2">3:2 أفقي</option>
+                      <option value="16:9">16:9 عريض</option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Cover Artwork Picker */}
           <div className="border border-[#171717]/15 bg-[#F5F3EE] p-5 space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E6C66]">
-              Cover Media
-            </h3>
+            <h3 className="text-xs font-semibold text-[#6E6C66]">صورة أو فيديو الغلاف</h3>
             {form.coverImageUrl && (
               <div className="aspect-[4/3] bg-[#ECE8DF] overflow-hidden border border-[#171717]/10">
                 {isVideoMedia(
@@ -352,10 +376,10 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
               onChange={(e) => handleSelectCover(e.target.value)}
               className="w-full px-2.5 py-2 text-xs bg-white border border-[#171717]/20"
             >
-              <option value="">Choose from Media Library...</option>
+              <option value="">اختر من مكتبة الوسائط...</option>
               {mediaLibrary.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {isVideoMedia(m.mimeType, m.originalUrl) ? '[Video] ' : ''}
+                  {isVideoMedia(m.mimeType, m.originalUrl) ? '[فيديو] ' : ''}
                   {m.fileName}
                 </option>
               ))}
@@ -364,27 +388,29 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
 
           {/* Categories */}
           <div className="border border-[#171717]/15 bg-[#F5F3EE] p-5 space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E6C66]">
-              Disciplines / Categories
-            </h3>
+            <h3 className="text-xs font-semibold text-[#6E6C66]">التصنيفات</h3>
             <div className="flex flex-wrap gap-1.5">
-              {categories.map((cat) => {
-                const selected = form.categoryIds.includes(cat.id);
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => toggleCategory(cat.id)}
-                    className={`px-2.5 py-1 text-xs border transition-colors cursor-pointer ${
-                      selected
-                        ? 'bg-[#171717] text-[#F5F3EE] border-[#171717]'
-                        : 'border-[#171717]/20 text-[#171717] hover:bg-[#ECE8DF]'
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
-                );
-              })}
+              {categories.length === 0 ? (
+                <p className="text-xs text-[#6E6C66]">أضف تصنيفات أولاً من تبويب «التصنيفات».</p>
+              ) : (
+                categories.map((cat) => {
+                  const selected = form.categoryIds.includes(cat.id);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => toggleCategory(cat.id)}
+                      className={`px-2.5 py-1 text-xs border transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[#171717] text-[#F5F3EE] border-[#171717]'
+                          : 'border-[#171717]/20 text-[#171717] hover:bg-[#ECE8DF]'
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
@@ -402,14 +428,15 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
       {/* Full Project Monograph Preview Modal */}
       {previewOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#171717]/75 overflow-y-auto p-4 md:p-8"
+          dir="rtl"
+          className="fixed inset-0 z-50 bg-[#171717]/75 overflow-y-auto p-4 md:p-8 font-arabic"
           role="dialog"
           aria-modal="true"
         >
           <div className="max-w-6xl mx-auto bg-[#F5F3EE] border border-[#171717]/20">
             <div className="px-6 py-4 border-b border-[#171717]/12 flex items-center justify-between bg-[#ECE8DF]">
-              <span className="text-xs font-mono-tabular uppercase tracking-wider text-[#6B272B]">
-                Draft Preview · {form.published ? 'Published' : 'Unpublished Draft'}
+              <span className="text-xs font-semibold text-[#6B272B]">
+                معاينة المسودة · {form.published ? 'منشور' : 'مسودة غير منشورة'}
               </span>
               <button
                 type="button"
@@ -417,21 +444,23 @@ export const ProjectEditorPanel: React.FC<ProjectEditorPanelProps> = ({
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171717] hover:text-[#6B272B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
-                <span>Close Preview</span>
+                <span>إغلاق المعاينة</span>
               </button>
             </div>
-            <div className="p-8 md:p-12 border-b border-[#171717]/12">
-              <p className="text-xs text-[#6E6C66] mb-3">
-                {form.client} · {form.year}
-              </p>
-              <h1 className="font-serif-editorial text-4xl md:text-5xl font-medium mb-4">
-                {form.title}
-              </h1>
-              <p className="text-sm md:text-base text-[#6E6C66] max-w-2xl leading-relaxed">
-                {form.description}
-              </p>
+            <div dir="ltr" className="text-left">
+              <div className="p-8 md:p-12 border-b border-[#171717]/12">
+                <p className="text-xs text-[#6E6C66] mb-3">
+                  {form.client} · {form.year}
+                </p>
+                <h1 className="font-serif-editorial text-4xl md:text-5xl font-medium mb-4">
+                  {form.title}
+                </h1>
+                <p className="text-sm md:text-base text-[#6E6C66] max-w-2xl leading-relaxed">
+                  {form.description}
+                </p>
+              </div>
+              <ProjectLayoutRenderer blocks={form.layout || []} />
             </div>
-            <ProjectLayoutRenderer blocks={form.layout || []} />
           </div>
         </div>
       )}

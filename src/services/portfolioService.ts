@@ -12,14 +12,6 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import {
-  DEFAULT_ABOUT_CONTENT,
-  DEFAULT_CATEGORIES,
-  DEFAULT_HOMEPAGE_CONTENT,
-  DEFAULT_MEDIA_ASSETS,
-  DEFAULT_PROJECTS,
-  DEFAULT_SITE_SETTINGS,
-} from '../data/defaultPortfolioData';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
   AboutContent,
@@ -29,6 +21,69 @@ import type {
   Project,
   SiteSettings,
 } from '../types/portfolio';
+
+export const EMPTY_SITE_SETTINGS: SiteSettings = {
+  designerName: '',
+  studioName: '',
+  logoText: '',
+  logoImageUrl: '',
+  email: '',
+  phone: '',
+  whatsapp: '',
+  instagramUrl: '',
+  behanceUrl: '',
+  linkedinUrl: '',
+  location: '',
+  footerNote: '',
+  seoTitle: '',
+  seoDescription: '',
+  ogImageUrl: '',
+  seoKeywords: '',
+  canonicalUrl: '',
+  faviconUrl: '',
+  twitterHandle: '',
+  seoLocale: 'en_US',
+  allowIndexing: true,
+  driveFolderId: '',
+  driveFolderName: '',
+};
+
+export const EMPTY_HOMEPAGE_CONTENT: HomepageContent = {
+  heroKicker: '',
+  heroHeading: '',
+  heroSubtitle: '',
+  heroPrimaryCtaLabel: '',
+  heroSecondaryCtaLabel: '',
+  philosophyLabel: '',
+  philosophyStatement: '',
+  featuredKicker: '',
+  featuredSectionTitle: '',
+  featuredProjectIds: [],
+  workKicker: '',
+  workTitle: '',
+  aboutPreviewHeading: '',
+  aboutPreviewBody: '',
+  servicesKicker: '',
+  servicesHeading: '',
+  services: [],
+  contactKicker: '',
+  contactHeading: '',
+  contactSubcopy: '',
+  contactAvailability: '',
+};
+
+export const EMPTY_ABOUT_CONTENT: AboutContent = {
+  sectionKicker: '',
+  portraitUrl: '',
+  portraitMediaId: '',
+  headline: '',
+  biography: '',
+  philosophy: '',
+  experience: [],
+  skills: [],
+  tools: [],
+  clients: [],
+};
 
 export interface PublicPortfolioBundle {
   siteSettings: SiteSettings;
@@ -99,47 +154,43 @@ export async function fetchPublicPortfolio(): Promise<PublicPortfolioBundle> {
     }),
   ]);
 
-  const hasProjectsInDb = projectsSnap && !projectsSnap.empty;
-  const hasCategoriesInDb = categoriesSnap && !categoriesSnap.empty;
+  const projects =
+    projectsSnap && !projectsSnap.empty
+      ? projectsSnap.docs
+          .map((d) => d.data() as Project)
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      : [];
 
-  const projects = hasProjectsInDb
-    ? projectsSnap.docs
-        .map((d) => d.data() as Project)
-        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    : DEFAULT_PROJECTS;
-
-  const categories = hasCategoriesInDb
-    ? categoriesSnap.docs.map((d) => d.data() as Category)
-    : DEFAULT_CATEGORIES;
+  const categories =
+    categoriesSnap && !categoriesSnap.empty
+      ? categoriesSnap.docs.map((d) => d.data() as Category)
+      : [];
 
   const media =
     mediaSnap && !mediaSnap.empty
       ? mediaSnap.docs
           .map((d) => d.data() as MediaAsset)
           .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-      : DEFAULT_MEDIA_ASSETS;
+      : [];
+
+  const hasSettings = Boolean(settingsSnap && settingsSnap.exists());
+  const hasHomepage = Boolean(homepageSnap && homepageSnap.exists());
+  const hasAbout = Boolean(aboutSnap && aboutSnap.exists());
 
   return {
-    siteSettings:
-      settingsSnap && settingsSnap.exists()
-        ? { ...DEFAULT_SITE_SETTINGS, ...(settingsSnap.data() as SiteSettings) }
-        : DEFAULT_SITE_SETTINGS,
-    homepageContent:
-      homepageSnap && homepageSnap.exists()
-        ? { ...DEFAULT_HOMEPAGE_CONTENT, ...(homepageSnap.data() as HomepageContent) }
-        : DEFAULT_HOMEPAGE_CONTENT,
-    aboutContent:
-      aboutSnap && aboutSnap.exists()
-        ? { ...DEFAULT_ABOUT_CONTENT, ...(aboutSnap.data() as AboutContent) }
-        : DEFAULT_ABOUT_CONTENT,
+    siteSettings: hasSettings
+      ? { ...EMPTY_SITE_SETTINGS, ...(settingsSnap!.data() as Partial<SiteSettings>) }
+      : EMPTY_SITE_SETTINGS,
+    homepageContent: hasHomepage
+      ? { ...EMPTY_HOMEPAGE_CONTENT, ...(homepageSnap!.data() as Partial<HomepageContent>) }
+      : EMPTY_HOMEPAGE_CONTENT,
+    aboutContent: hasAbout
+      ? { ...EMPTY_ABOUT_CONTENT, ...(aboutSnap!.data() as Partial<AboutContent>) }
+      : EMPTY_ABOUT_CONTENT,
     categories,
     projects,
     media,
-    isFromFirestore: Boolean(
-      hasProjectsInDb ||
-        (settingsSnap && settingsSnap.exists()) ||
-        (homepageSnap && homepageSnap.exists())
-    ),
+    isFromFirestore: Boolean(hasSettings || hasHomepage || hasAbout || projects.length > 0),
   };
 }
 
@@ -150,7 +201,6 @@ export async function fetchAdminPortfolioBundle(): Promise<{
   categories: Category[];
   projects: Project[];
   media: MediaAsset[];
-  hasFirestoreSeed: boolean;
 }> {
   const [
     settingsSnap,
@@ -180,78 +230,24 @@ export async function fetchAdminPortfolioBundle(): Promise<{
     ),
   ]);
 
-  const hasFirestoreSeed = !projectsSnap.empty || settingsSnap.exists();
-
   return {
     siteSettings: settingsSnap.exists()
-      ? { ...DEFAULT_SITE_SETTINGS, ...(settingsSnap.data() as SiteSettings) }
-      : DEFAULT_SITE_SETTINGS,
+      ? { ...EMPTY_SITE_SETTINGS, ...(settingsSnap.data() as Partial<SiteSettings>) }
+      : EMPTY_SITE_SETTINGS,
     homepageContent: homepageSnap.exists()
-      ? { ...DEFAULT_HOMEPAGE_CONTENT, ...(homepageSnap.data() as HomepageContent) }
-      : DEFAULT_HOMEPAGE_CONTENT,
+      ? { ...EMPTY_HOMEPAGE_CONTENT, ...(homepageSnap.data() as Partial<HomepageContent>) }
+      : EMPTY_HOMEPAGE_CONTENT,
     aboutContent: aboutSnap.exists()
-      ? { ...DEFAULT_ABOUT_CONTENT, ...(aboutSnap.data() as AboutContent) }
-      : DEFAULT_ABOUT_CONTENT,
-    categories: categoriesSnap.empty
-      ? DEFAULT_CATEGORIES
-      : categoriesSnap.docs.map((d) => d.data() as Category),
+      ? { ...EMPTY_ABOUT_CONTENT, ...(aboutSnap.data() as Partial<AboutContent>) }
+      : EMPTY_ABOUT_CONTENT,
+    categories: categoriesSnap.docs.map((d) => d.data() as Category),
     projects: projectsSnap.docs
       .map((d) => d.data() as Project)
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
     media: mediaSnap.docs
       .map((d) => d.data() as MediaAsset)
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
-    hasFirestoreSeed,
   };
-}
-
-export async function seedDatabaseFromDefaults(ownerId: string): Promise<void> {
-  const batch = writeBatch(db);
-
-  batch.set(doc(db, 'siteSettings', 'main'), {
-    ...DEFAULT_SITE_SETTINGS,
-    updatedAt: serverTimestamp(),
-  });
-  batch.set(doc(db, 'homepageContent', 'main'), {
-    ...DEFAULT_HOMEPAGE_CONTENT,
-    updatedAt: serverTimestamp(),
-  });
-  batch.set(doc(db, 'aboutContent', 'main'), {
-    ...DEFAULT_ABOUT_CONTENT,
-    updatedAt: serverTimestamp(),
-  });
-
-  for (const cat of DEFAULT_CATEGORIES) {
-    batch.set(doc(db, 'categories', cat.id), {
-      ...cat,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  for (const asset of DEFAULT_MEDIA_ASSETS) {
-    batch.set(doc(db, 'media', asset.id), {
-      ...asset,
-      ownerId,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  for (const proj of DEFAULT_PROJECTS) {
-    batch.set(doc(db, 'projects', proj.id), {
-      ...proj,
-      ownerId,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  try {
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, 'seedDatabase');
-  }
 }
 
 export async function saveProject(
@@ -262,13 +258,13 @@ export async function saveProject(
   const path = `projects/${project.id}`;
   const payload: Record<string, unknown> = {
     id: project.id,
-    title: clampString(project.title, 160) || 'Untitled Project',
+    title: clampString(project.title, 160),
     slug: slugify(project.slug || project.title),
     subtitle: clampString(project.subtitle, 240),
-    description: clampString(project.description, 5000) || 'Project description',
+    description: clampString(project.description, 5000),
     brief: clampString(project.brief, 5000),
     categoryIds: project.categoryIds.slice(0, 12),
-    client: clampString(project.client, 140) || 'Independent',
+    client: clampString(project.client, 140),
     year: clampString(project.year, 20) || String(new Date().getFullYear()),
     services: project.services.slice(0, 16),
     coverImageUrl: clampString(project.coverImageUrl, 1200),

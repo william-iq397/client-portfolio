@@ -4,13 +4,13 @@ import { User } from 'firebase/auth';
 import {
   ArrowDown,
   ArrowUp,
-  ArrowUpRight,
+  ArrowUpLeft,
   Check,
   Copy,
-  Database,
   FileText,
   FolderOpen,
   GripVertical,
+  HelpCircle,
   Home,
   Image as ImageIcon,
   LayoutDashboard,
@@ -37,7 +37,6 @@ import {
   reorderProjects,
   safeId,
   saveProject,
-  seedDatabaseFromDefaults,
 } from '../services/portfolioService';
 import { applyNoIndexSeo } from '../lib/seo';
 import type {
@@ -56,33 +55,39 @@ import {
   HomepageEditor,
   SiteSettingsEditor,
 } from '../components/cms/ContentEditors';
+import { CmsTutorialOverlay, type TutorialTabId } from '../components/cms/CmsTutorialOverlay';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 
-type CmsTab =
-  | 'overview'
-  | 'projects'
-  | 'media'
-  | 'homepage'
-  | 'about'
-  | 'categories'
-  | 'settings';
+type CmsTab = TutorialTabId;
+
+const TUTORIAL_STORAGE_KEY = 'studio_cms_tutorial_seen_v1';
+
+const TAB_LABELS: Record<CmsTab, string> = {
+  overview: 'نظرة عامة',
+  projects: 'المشاريع',
+  media: 'الوسائط و Drive',
+  homepage: 'الصفحة الرئيسية',
+  about: 'نبذة عني',
+  categories: 'التصنيفات',
+  settings: 'الإعدادات والسيو',
+};
 
 function formatAuthError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
   if (code === 'auth/operation-not-allowed') {
-    return 'Email/Password sign-in is not yet enabled in Firebase Authentication. Enable the Email/Password provider in Firebase Console and create your admin user first.';
+    return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل بعد في Firebase Authentication. فعّل هذا الخيار من لوحة Firebase وأنشئ حساب المدير أولاً.';
   }
   if (
     code === 'auth/invalid-credential' ||
     code === 'auth/user-not-found' ||
     code === 'auth/wrong-password'
   ) {
-    return 'Invalid email or password, or the admin account has not been created in Firebase Authentication yet.';
+    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة، أو لم يتم إنشاء الحساب بعد في Firebase.';
   }
   if (code === 'auth/too-many-requests') {
-    return 'Too many failed attempts. Please wait a moment and try again.';
+    return 'تم تجاوز عدد المحاولات المسموح بها. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
   }
-  return err instanceof Error ? err.message : 'Unable to sign in. Please check your credentials.';
+  return err instanceof Error ? err.message : 'تعذّر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.';
 }
 
 export const AdminDashboardPage: React.FC = () => {
@@ -101,9 +106,8 @@ export const AdminDashboardPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<CmsTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
-  const [seeding, setSeeding] = useState(false);
-  const [hasFirestoreSeed, setHasFirestoreSeed] = useState(true);
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -135,7 +139,7 @@ export const AdminDashboardPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    applyNoIndexSeo('Studio CMS — Portfolio Management');
+    applyNoIndexSeo('لوحة التحكم — إدارة الموقع');
     const unsubscribe = initAuth((u, tok) => {
       setUser(u);
       setAccessToken(tok);
@@ -148,7 +152,7 @@ export const AdminDashboardPage: React.FC = () => {
   useEffect(() => {
     if (siteSettings) {
       const brand = siteSettings.studioName || siteSettings.designerName;
-      applyNoIndexSeo(brand ? `Studio CMS — ${brand}` : 'Studio CMS', siteSettings);
+      applyNoIndexSeo(brand ? `لوحة التحكم — ${brand}` : 'لوحة التحكم', siteSettings);
     }
   }, [siteSettings]);
 
@@ -163,7 +167,6 @@ export const AdminDashboardPage: React.FC = () => {
       setSiteSettings(bundle.siteSettings);
       setHomepageContent(bundle.homepageContent);
       setAboutContent(bundle.aboutContent);
-      setHasFirestoreSeed(bundle.hasFirestoreSeed);
     } finally {
       setLoadingData(false);
     }
@@ -175,10 +178,37 @@ export const AdminDashboardPage: React.FC = () => {
     }
   }, [authReady, checkingAdmin, isAuthorizedAdmin, loadData]);
 
+  // Auto-open tutorial once on first dashboard entry
+  useEffect(() => {
+    if (!authReady || checkingAdmin || !isAuthorizedAdmin || loadingData) return;
+    try {
+      const seen = window.localStorage.getItem(TUTORIAL_STORAGE_KEY);
+      if (!seen) {
+        setTutorialOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [authReady, checkingAdmin, isAuthorizedAdmin, loadingData]);
+
+  const closeTutorial = useCallback(() => {
+    setTutorialOpen(false);
+    try {
+      window.localStorage.setItem(TUTORIAL_STORAGE_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleTutorialTabChange = useCallback((tab: TutorialTabId) => {
+    setActiveTab(tab);
+    setEditingProject(null);
+  }, []);
+
   const handleEmailPasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail.trim() || !loginPassword) {
-      setAuthNotice('Enter both your studio admin email and password.');
+      setAuthNotice('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
       return;
     }
     setSigningIn(true);
@@ -203,19 +233,8 @@ export const AdminDashboardPage: React.FC = () => {
       setAuthNotice(
         err instanceof Error
           ? err.message
-          : 'Google Drive authorization was cancelled or blocked.'
+          : 'تم إلغاء ربط Google Drive أو حظر النافذة المنبثقة.'
       );
-    }
-  };
-
-  const handleSeedDatabase = async () => {
-    if (!user) return;
-    setSeeding(true);
-    try {
-      await seedDatabaseFromDefaults(user.uid);
-      await loadData();
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -259,10 +278,11 @@ export const AdminDashboardPage: React.FC = () => {
 
   if (!authReady || checkingAdmin) {
     return (
-      <div className="min-h-screen bg-[#F5F3EE] flex items-center justify-center">
-        <p className="font-mono-tabular text-xs text-[#6E6C66]">
-          VERIFYING STUDIO SESSION...
-        </p>
+      <div
+        dir="rtl"
+        className="min-h-screen bg-[#F5F3EE] flex items-center justify-center font-arabic"
+      >
+        <p className="text-sm text-[#6E6C66]">جارٍ التحقق من الجلسة...</p>
       </div>
     );
   }
@@ -270,17 +290,20 @@ export const AdminDashboardPage: React.FC = () => {
   // Signed-out Gate: Email & Password Login
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex items-center justify-center px-6 py-16">
+      <div
+        dir="rtl"
+        className="min-h-screen bg-[#F5F3EE] text-[#171717] flex items-center justify-center px-6 py-16 font-arabic"
+      >
         <div className="max-w-md w-full border border-[#171717]/15 bg-[#ECE8DF]/40 p-8 md:p-10 space-y-6">
           <div>
-            <p className="font-mono-tabular text-[11px] uppercase tracking-widest text-[#6B272B] mb-2">
-              Protected Studio CMS
+            <p className="text-xs font-semibold text-[#6B272B] mb-2">
+              لوحة تحكم محمية
             </p>
-            <h1 className="font-serif-editorial text-4xl font-medium tracking-tight mb-3">
-              Atelier Administration
+            <h1 className="text-3xl font-semibold tracking-tight mb-3">
+              إدارة الاستوديو والموقع
             </h1>
             <p className="text-sm text-[#6E6C66] leading-relaxed">
-              Sign in with your studio administrator email and password to manage portfolio commissions, editorial copy, contact details, and media layouts.
+              سجّل الدخول باستخدام البريد الإلكتروني وكلمة المرور لإدارة المشاريع، الصور، النصوص، وبيانات التواصل.
             </p>
           </div>
 
@@ -290,17 +313,18 @@ export const AdminDashboardPage: React.FC = () => {
                 htmlFor="admin-email"
                 className="block text-xs font-medium text-[#171717] mb-1.5"
               >
-                Admin Email
+                البريد الإلكتروني للمدير
               </label>
               <input
                 id="admin-email"
                 type="email"
+                dir="ltr"
                 required
                 autoComplete="email"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="info@admin.com"
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
+                className="w-full px-3.5 py-2.5 text-sm text-left bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
               />
             </div>
 
@@ -309,27 +333,28 @@ export const AdminDashboardPage: React.FC = () => {
                 htmlFor="admin-password"
                 className="block text-xs font-medium text-[#171717] mb-1.5"
               >
-                Password
+                كلمة المرور
               </label>
               <input
                 id="admin-password"
                 type="password"
+                dir="ltr"
                 required
                 autoComplete="current-password"
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
+                className="w-full px-3.5 py-2.5 text-sm text-left bg-white border border-[#171717]/20 focus:border-[#6B272B] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={signingIn}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-medium tracking-wide bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Lock className="w-3.5 h-3.5" />
-              <span>{signingIn ? 'Signing in...' : 'Sign In to Studio CMS'}</span>
+              <Lock className="w-4 h-4" />
+              <span>{signingIn ? 'جارٍ تسجيل الدخول...' : 'دخول إلى لوحة التحكم'}</span>
             </button>
           </form>
 
@@ -344,7 +369,7 @@ export const AdminDashboardPage: React.FC = () => {
               to="/"
               className="text-xs text-[#6E6C66] hover:text-[#171717] underline underline-offset-4"
             >
-              Return to Public Portfolio
+              العودة إلى الموقع العام
             </Link>
           </div>
         </div>
@@ -355,26 +380,40 @@ export const AdminDashboardPage: React.FC = () => {
   // Authenticated but not yet authorized in /admins/{uid}
   if (!isAuthorizedAdmin) {
     return (
-      <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex items-center justify-center px-6 py-16">
+      <div
+        dir="rtl"
+        className="min-h-screen bg-[#F5F3EE] text-[#171717] flex items-center justify-center px-6 py-16 font-arabic"
+      >
         <div className="max-w-lg w-full border border-[#171717]/15 bg-[#ECE8DF]/40 p-8 space-y-5">
-          <p className="font-mono-tabular text-[11px] uppercase tracking-widest text-[#6B272B]">
-            Admin Authorization Required
+          <p className="text-xs font-semibold text-[#6B272B]">
+            مطلوب تفعيل صلاحية المدير
           </p>
-          <h1 className="font-serif-editorial text-3xl font-medium">
-            Authorize This Account in Firestore
+          <h1 className="text-2xl font-semibold">
+            هذا الحساب غير مخوّل لتعديل المحتوى بعد
           </h1>
           <p className="text-sm text-[#6E6C66] leading-relaxed">
-            Signed in as <strong className="text-[#171717]">{user.email}</strong>. To grant CMS write access, add an admin document in Cloud Firestore at{' '}
-            <code className="font-mono-tabular text-xs bg-white px-1.5 py-0.5 border border-[#171717]/15">
+            تم تسجيل الدخول بحساب{' '}
+            <strong dir="ltr" className="text-[#171717] inline-block">
+              {user.email}
+            </strong>
+            . لمنح صلاحية الإدارة، أضف مستنداً في Firestore بالمسار{' '}
+            <code
+              dir="ltr"
+              className="font-mono-tabular text-xs bg-white px-1.5 py-0.5 border border-[#171717]/15 inline-block"
+            >
               admins/{user.uid}
             </code>{' '}
-            with <code className="font-mono-tabular text-xs">role: "admin"</code>.
+            مع القيمة{' '}
+            <code dir="ltr" className="font-mono-tabular text-xs inline-block">
+              role: "admin"
+            </code>
+            .
           </p>
 
           <div className="bg-white border border-[#171717]/15 p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono-tabular uppercase text-[#6E6C66]">
-                Your Firebase UID
+              <span className="text-[11px] font-medium text-[#6E6C66]">
+                معرّف الحساب (Firebase UID)
               </span>
               <button
                 type="button"
@@ -390,10 +429,13 @@ export const AdminDashboardPage: React.FC = () => {
                 className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 border border-[#171717]/15 hover:bg-[#ECE8DF] cursor-pointer"
               >
                 {copiedUid ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedUid ? 'Copied UID' : 'Copy UID'}</span>
+                <span>{copiedUid ? 'تم النسخ' : 'نسخ المعرّف'}</span>
               </button>
             </div>
-            <p className="font-mono-tabular text-xs text-[#171717] break-all select-all">
+            <p
+              dir="ltr"
+              className="font-mono-tabular text-xs text-left text-[#171717] break-all select-all"
+            >
               {user.uid}
             </p>
           </div>
@@ -404,17 +446,17 @@ export const AdminDashboardPage: React.FC = () => {
               onClick={() => void verifyAdminRole(user)}
               className="px-4 py-2 text-xs font-medium bg-[#6B272B] text-[#F5F3EE] hover:bg-[#521D20] cursor-pointer"
             >
-              Re-check Admin Access
+              إعادة التحقق من الصلاحية
             </button>
             <button
               type="button"
               onClick={logout}
               className="px-4 py-2 text-xs font-medium bg-[#171717] text-[#F5F3EE] cursor-pointer"
             >
-              Sign Out
+              تسجيل الخروج
             </button>
             <Link to="/" className="text-xs underline text-[#6E6C66]">
-              View Public Portfolio
+              عرض الموقع العام
             </Link>
           </div>
         </div>
@@ -425,22 +467,57 @@ export const AdminDashboardPage: React.FC = () => {
   const publishedCount = projects.filter((p) => p.published).length;
   const draftCount = projects.filter((p) => !p.published).length;
 
-  const NAV_LINKS: { id: CmsTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'projects', label: 'Projects', icon: <FolderOpen className="w-4 h-4" /> },
-    { id: 'media', label: 'Media & Drive', icon: <ImageIcon className="w-4 h-4" /> },
-    { id: 'homepage', label: 'Homepage', icon: <Home className="w-4 h-4" /> },
-    { id: 'about', label: 'About', icon: <UserIcon className="w-4 h-4" /> },
-    { id: 'categories', label: 'Categories', icon: <FileText className="w-4 h-4" /> },
-    { id: 'settings', label: 'Contact & Settings', icon: <Settings className="w-4 h-4" /> },
+  const NAV_LINKS: { id: CmsTab; label: string; icon: React.ReactNode; tour: string }[] = [
+    {
+      id: 'overview',
+      label: 'نظرة عامة',
+      icon: <LayoutDashboard className="w-4 h-4" />,
+      tour: 'sidebar-overview',
+    },
+    {
+      id: 'projects',
+      label: 'المشاريع',
+      icon: <FolderOpen className="w-4 h-4" />,
+      tour: 'sidebar-projects',
+    },
+    {
+      id: 'media',
+      label: 'الوسائط و Drive',
+      icon: <ImageIcon className="w-4 h-4" />,
+      tour: 'sidebar-media',
+    },
+    {
+      id: 'homepage',
+      label: 'الصفحة الرئيسية',
+      icon: <Home className="w-4 h-4" />,
+      tour: 'sidebar-homepage',
+    },
+    {
+      id: 'about',
+      label: 'نبذة عني',
+      icon: <UserIcon className="w-4 h-4" />,
+      tour: 'sidebar-about',
+    },
+    {
+      id: 'categories',
+      label: 'التصنيفات',
+      icon: <FileText className="w-4 h-4" />,
+      tour: 'sidebar-categories',
+    },
+    {
+      id: 'settings',
+      label: 'الإعدادات والسيو',
+      icon: <Settings className="w-4 h-4" />,
+      tour: 'sidebar-settings',
+    },
   ];
 
   return (
-    <div className="min-h-screen bg-[#ECE8DF]/40 text-[#171717] flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[#171717]/12 bg-[#F5F3EE]">
+    <div dir="rtl" className="min-h-screen bg-[#ECE8DF]/40 text-[#171717] flex font-arabic">
+      {/* Desktop Sidebar (right side in RTL) */}
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-l border-[#171717]/12 bg-[#F5F3EE]">
         <div className="h-16 px-6 flex items-center justify-between border-b border-[#171717]/10">
-          <span className="font-serif-editorial text-xl font-medium">Studio CMS</span>
+          <span className="text-lg font-semibold text-[#171717]">لوحة التحكم</span>
         </div>
 
         <nav className="flex-1 p-4 space-y-1">
@@ -450,11 +527,12 @@ export const AdminDashboardPage: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
+                data-tour={item.tour}
                 onClick={() => {
                   setActiveTab(item.id);
                   setEditingProject(null);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#171717] text-[#F5F3EE]'
                     : 'text-[#6E6C66] hover:text-[#171717] hover:bg-[#ECE8DF]/70'
@@ -464,6 +542,15 @@ export const AdminDashboardPage: React.FC = () => {
                   {item.icon}
                   <span>{item.label}</span>
                 </span>
+                {item.id === 'projects' && projects.length > 0 && (
+                  <span
+                    className={`font-mono-tabular text-[11px] px-1.5 py-0.5 ${
+                      active ? 'bg-white/15 text-[#F5F3EE]' : 'bg-[#ECE8DF] text-[#6E6C66]'
+                    }`}
+                  >
+                    {projects.length}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -472,18 +559,22 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="p-4 border-t border-[#171717]/10 space-y-3">
           <Link
             to="/"
+            data-tour="btn-public-site"
             className="flex items-center justify-between px-3 py-2 text-xs font-medium border border-[#171717]/15 hover:bg-[#ECE8DF] transition-colors"
           >
-            <span>View Public Site</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>معاينة الموقع العام</span>
+            <ArrowUpLeft className="w-3.5 h-3.5" />
           </Link>
           <div className="flex items-center justify-between text-[11px] text-[#6E6C66] px-1">
-            <span className="truncate max-w-[150px]">{user.email}</span>
+            <span dir="ltr" className="truncate max-w-[150px] text-left">
+              {user.email}
+            </span>
             <button
               type="button"
               onClick={logout}
               className="hover:text-[#6B272B] cursor-pointer"
-              aria-label="Sign out"
+              aria-label="تسجيل الخروج"
+              title="تسجيل الخروج"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -494,116 +585,131 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="h-16 px-6 md:px-10 bg-[#F5F3EE] border-b border-[#171717]/10 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <header className="h-16 px-4 sm:px-6 md:px-10 bg-[#F5F3EE] border-b border-[#171717]/10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen((p) => !p)}
-              className="lg:hidden p-1.5 border border-[#171717]/15 cursor-pointer"
-              aria-label="Toggle CMS Menu"
+              className="lg:hidden p-1.5 border border-[#171717]/15 cursor-pointer shrink-0"
+              aria-label="فتح أو إغلاق القائمة"
             >
               {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
-            <p className="text-xs font-mono-tabular text-[#6E6C66] uppercase tracking-wider">
-              CMS / {activeTab}
+            <p className="text-xs sm:text-sm font-medium text-[#6E6C66] truncate">
+              لوحة التحكم /{' '}
+              <span className="text-[#171717] font-semibold">{TAB_LABELS[activeTab]}</span>
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#171717]/20 text-[#171717] hover:bg-[#ECE8DF] transition-colors cursor-pointer whitespace-nowrap"
+              title="فتح الدليل التفاعلي"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#6B272B]" />
+              <span className="hidden sm:inline">دليل الاستخدام</span>
+            </button>
             {!accessToken && (
               <button
                 type="button"
                 onClick={handleConnectDrive}
-                className="px-3 py-1.5 text-xs font-medium border border-[#6B272B] text-[#6B272B] hover:bg-[#6B272B] hover:text-[#F5F3EE] transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden md:inline-flex px-3 py-1.5 text-xs font-medium border border-[#6B272B] text-[#6B272B] hover:bg-[#6B272B] hover:text-[#F5F3EE] transition-colors cursor-pointer whitespace-nowrap"
               >
-                Connect Drive
+                ربط Google Drive
               </button>
             )}
             <button
               type="button"
+              data-tour="btn-new-project"
               onClick={handleCreateProject}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>New Project</span>
+              <span>مشروع جديد</span>
             </button>
           </div>
         </header>
 
         {/* Mobile Nav Drawer */}
         {mobileNavOpen && (
-          <div className="lg:hidden bg-[#F5F3EE] border-b border-[#171717]/12 px-6 py-4 grid grid-cols-2 gap-2">
-            {NAV_LINKS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setEditingProject(null);
-                  setMobileNavOpen(false);
-                }}
-                className={`flex items-center gap-2 px-3 py-2 text-xs font-medium cursor-pointer ${
-                  activeTab === item.id
-                    ? 'bg-[#171717] text-[#F5F3EE]'
-                    : 'border border-[#171717]/12 text-[#171717]'
-                }`}
+          <div className="lg:hidden bg-[#F5F3EE] border-b border-[#171717]/12 px-4 sm:px-6 py-4 space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              {NAV_LINKS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setEditingProject(null);
+                    setMobileNavOpen(false);
+                  }}
+                  className={`flex items-center gap-2 px-3 py-2 text-xs font-medium cursor-pointer ${
+                    activeTab === item.id
+                      ? 'bg-[#171717] text-[#F5F3EE]'
+                      : 'border border-[#171717]/12 text-[#171717]'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="pt-2 border-t border-[#171717]/10 flex items-center justify-between gap-2 text-xs">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1 text-[#171717] underline underline-offset-4"
               >
-                {item.icon}
-                <span>{item.label}</span>
+                <span>معاينة الموقع العام</span>
+                <ArrowUpLeft className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1 text-[#6B272B] cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>خروج</span>
               </button>
-            ))}
+            </div>
           </div>
         )}
 
-        <main className="flex-1 p-6 md:p-10 max-w-6xl w-full mx-auto space-y-8">
-          {/* Prompt to seed Firestore if empty */}
-          {!hasFirestoreSeed && !loadingData && (
-            <div className="border border-[#6B272B]/35 bg-[#F5F3EE] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold text-[#6B272B] mb-1">
-                  Initialize Cloud Firestore Workspace
-                </p>
-                <p className="text-xs text-[#6E6C66] max-w-xl">
-                  Your Firestore database is ready. Populate it with the 5 sample editorial commissions, 8 categories, and studio copy so you can edit or customize them immediately.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={handleSeedDatabase}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#6B272B] text-[#F5F3EE] hover:bg-[#521D20] transition-colors cursor-pointer shrink-0"
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span>{seeding ? 'Initializing...' : 'Initialize Studio Data'}</span>
-              </button>
-            </div>
-          )}
-
+        <main className="flex-1 p-5 sm:p-6 md:p-10 max-w-6xl w-full mx-auto space-y-8">
           {loadingData ? (
-            <div className="py-16 text-center font-mono-tabular text-xs text-[#6E6C66]">
-              LOADING FIRESTORE STUDIO DATA...
+            <div className="py-16 text-center text-sm text-[#6E6C66]">
+              جارٍ تحميل بيانات الموقع...
             </div>
           ) : (
             <>
               {/* OVERVIEW TAB */}
               {activeTab === 'overview' && (
                 <div className="space-y-8">
-                  <div className="border-b border-[#171717]/12 pb-4">
-                    <h1 className="font-serif-editorial text-3xl md:text-4xl font-medium">
-                      Studio Overview
-                    </h1>
-                    <p className="text-xs text-[#6E6C66] mt-1">
-                      Live summary across published commissions, drafts, media assets, and site sections.
-                    </p>
+                  <div className="border-b border-[#171717]/12 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                      <h1 className="text-2xl md:text-3xl font-semibold">نظرة عامة</h1>
+                      <p className="text-xs text-[#6E6C66] mt-1">
+                        ملخص مباشر للمشاريع المنشورة، المسودات، التصنيفات وأقسام الموقع.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTutorialOpen(true)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B272B] hover:underline underline-offset-4 cursor-pointer self-start sm:self-auto"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span>شاهد شرح لوحة التحكم خطوة بخطوة</span>
+                    </button>
                   </div>
 
                   {/* KPI Grid */}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {[
-                      { label: 'Total Projects', value: projects.length },
-                      { label: 'Published', value: publishedCount },
-                      { label: 'Drafts', value: draftCount },
-                      { label: 'Categories', value: categories.length },
+                      { label: 'إجمالي المشاريع', value: projects.length },
+                      { label: 'مشاريع منشورة', value: publishedCount },
+                      { label: 'مسودات غير منشورة', value: draftCount },
+                      { label: 'التصنيفات', value: categories.length },
                     ].map((stat) => (
                       <div
                         key={stat.label}
@@ -619,44 +725,67 @@ export const AdminDashboardPage: React.FC = () => {
 
                   {/* Quick Actions */}
                   <div className="border border-[#171717]/15 bg-[#F5F3EE] p-6">
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-[#6E6C66] mb-4">
-                      Quick Actions
+                    <h2 className="text-xs font-semibold text-[#6E6C66] mb-4">
+                      اختصارات سريعة
                     </h2>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       <button
                         type="button"
                         onClick={handleCreateProject}
-                        className="px-4 py-2 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] cursor-pointer"
+                        className="text-right p-4 bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors cursor-pointer space-y-1"
                       >
-                        Create Commission
+                        <p className="text-sm font-medium">+ إضافة مشروع جديد</p>
+                        <p className="text-[11px] text-[#F5F3EE]/75">
+                          أنشئ عملك التالي وأضف صوره وتفاصيله
+                        </p>
                       </button>
                       <button
                         type="button"
                         onClick={() => setActiveTab('media')}
-                        className="px-4 py-2 text-xs font-medium border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer"
+                        className="text-right p-4 border border-[#171717]/15 bg-white hover:bg-[#ECE8DF]/60 transition-colors cursor-pointer space-y-1"
                       >
-                        Upload Artwork to Drive
+                        <p className="text-sm font-medium text-[#171717]">
+                          رفع صور أو فيديو إلى Drive
+                        </p>
+                        <p className="text-[11px] text-[#6E6C66]">
+                          أضف وسائط جديدة لاستخدامها في المشاريع
+                        </p>
                       </button>
                       <button
                         type="button"
                         onClick={() => setActiveTab('homepage')}
-                        className="px-4 py-2 text-xs font-medium border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer"
+                        className="text-right p-4 border border-[#171717]/15 bg-white hover:bg-[#ECE8DF]/60 transition-colors cursor-pointer space-y-1"
                       >
-                        Edit Homepage Copy
+                        <p className="text-sm font-medium text-[#171717]">
+                          تعديل الصفحة الرئيسية
+                        </p>
+                        <p className="text-[11px] text-[#6E6C66]">
+                          غيّر العناوين، الفلسفة، والخدمات
+                        </p>
                       </button>
                       <button
                         type="button"
                         onClick={() => setActiveTab('about')}
-                        className="px-4 py-2 text-xs font-medium border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer"
+                        className="text-right p-4 border border-[#171717]/15 bg-white hover:bg-[#ECE8DF]/60 transition-colors cursor-pointer space-y-1"
                       >
-                        Edit About &amp; Bio
+                        <p className="text-sm font-medium text-[#171717]">
+                          تحديث نبذة عني
+                        </p>
+                        <p className="text-[11px] text-[#6E6C66]">
+                          السيرة الذاتية، الصورة، والخبرات
+                        </p>
                       </button>
                       <button
                         type="button"
                         onClick={() => setActiveTab('settings')}
-                        className="px-4 py-2 text-xs font-medium border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer"
+                        className="text-right p-4 border border-[#171717]/15 bg-white hover:bg-[#ECE8DF]/60 transition-colors cursor-pointer space-y-1"
                       >
-                        Edit Contact &amp; Social Links
+                        <p className="text-sm font-medium text-[#171717]">
+                          بيانات التواصل والسيو (SEO)
+                        </p>
+                        <p className="text-[11px] text-[#6E6C66]">
+                          البريد، الهاتف، الروابط، وظهور جوجل
+                        </p>
                       </button>
                     </div>
                   </div>
@@ -664,20 +793,18 @@ export const AdminDashboardPage: React.FC = () => {
                   {/* Recently Edited Projects */}
                   <div className="border border-[#171717]/15 bg-[#F5F3EE]">
                     <div className="px-6 py-4 border-b border-[#171717]/10 flex items-center justify-between">
-                      <h2 className="font-serif-editorial text-xl font-medium">
-                        Portfolio Projects
-                      </h2>
+                      <h2 className="text-lg font-semibold">أحدث المشاريع</h2>
                       <button
                         type="button"
                         onClick={() => setActiveTab('projects')}
                         className="text-xs underline text-[#6E6C66] hover:text-[#171717] cursor-pointer"
                       >
-                        Manage All
+                        إدارة جميع المشاريع
                       </button>
                     </div>
                     {projects.length === 0 ? (
                       <p className="p-8 text-xs text-[#6E6C66]">
-                        No projects in Firestore yet. Click &quot;Initialize Studio Data&quot; above or create a new project.
+                        لا توجد مشاريع بعد. اضغط «مشروع جديد» بالأعلى لإضافة أول عمل في موقعك.
                       </p>
                     ) : (
                       <div className="divide-y divide-[#171717]/10">
@@ -686,11 +813,19 @@ export const AdminDashboardPage: React.FC = () => {
                             key={proj.id}
                             className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-[#ECE8DF]/35"
                           >
-                            <div>
-                              <p className="text-sm font-medium text-[#171717]">{proj.title}</p>
-                              <p className="text-xs text-[#6E6C66]">
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-[#171717] truncate">
+                                {proj.title}
+                              </p>
+                              <p className="text-xs text-[#6E6C66] truncate">
                                 {proj.client} · {proj.year} ·{' '}
-                                {proj.published ? 'Published' : 'Draft'}
+                                <span
+                                  className={
+                                    proj.published ? 'text-[#3D5239] font-medium' : 'text-[#6B272B]'
+                                  }
+                                >
+                                  {proj.published ? 'منشور' : 'مسودة'}
+                                </span>
                               </p>
                             </div>
                             <button
@@ -699,9 +834,9 @@ export const AdminDashboardPage: React.FC = () => {
                                 setActiveTab('projects');
                                 setEditingProject({ project: proj, isNew: false });
                               }}
-                              className="px-3 py-1.5 text-xs border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer"
+                              className="px-3 py-1.5 text-xs border border-[#171717]/20 hover:bg-[#ECE8DF] cursor-pointer shrink-0"
                             >
-                              Edit
+                              تعديل
                             </button>
                           </div>
                         ))}
@@ -728,13 +863,13 @@ export const AdminDashboardPage: React.FC = () => {
                   />
                 ) : (
                   <div className="space-y-6">
-                    <div className="flex items-center justify-between border-b border-[#171717]/12 pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#171717]/12 pb-4">
                       <div>
-                        <h2 className="font-serif-editorial text-3xl font-medium">
-                          Projects &amp; Ordering ({projects.length})
+                        <h2 className="text-2xl md:text-3xl font-semibold">
+                          المشاريع والترتيب ({projects.length})
                         </h2>
                         <p className="text-xs text-[#6E6C66] mt-0.5">
-                          Drag rows or use arrows to set manual portfolio display order.
+                          اسحب الصف أو استخدم الأسهم لتحديد ترتيب ظهور الأعمال في الموقع.
                         </p>
                       </div>
                       <button
@@ -743,14 +878,14 @@ export const AdminDashboardPage: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>New Project</span>
+                        <span>مشروع جديد</span>
                       </button>
                     </div>
 
                     <div className="border border-[#171717]/15 bg-[#F5F3EE] divide-y divide-[#171717]/10">
                       {projects.length === 0 ? (
                         <p className="p-10 text-center text-xs text-[#6E6C66]">
-                          No projects created yet.
+                          لم يتم إضافة أي مشروع بعد. اضغط «مشروع جديد» للبدء.
                         </p>
                       ) : (
                         projects.map((proj, idx) => (
@@ -785,11 +920,14 @@ export const AdminDashboardPage: React.FC = () => {
                                   {proj.client} · {proj.year} ·{' '}
                                   <span
                                     className={
-                                      proj.published ? 'text-[#171717] font-medium' : 'text-[#6B272B]'
+                                      proj.published
+                                        ? 'text-[#3D5239] font-medium'
+                                        : 'text-[#6B272B] font-medium'
                                     }
                                   >
-                                    {proj.published ? 'Published' : 'Draft'}
+                                    {proj.published ? 'منشور' : 'مسودة'}
                                   </span>
+                                  {proj.featured ? ' · مميز' : ''}
                                 </p>
                               </div>
                             </div>
@@ -810,7 +948,8 @@ export const AdminDashboardPage: React.FC = () => {
                                     ? 'bg-[#6B272B] text-[#F5F3EE] border-[#6B272B]'
                                     : 'text-[#6E6C66] hover:text-[#171717]'
                                 }`}
-                                title="Toggle Featured"
+                                title="تمييز المشروع"
+                                aria-label="تمييز المشروع"
                               >
                                 <Star className="w-3.5 h-3.5" />
                               </button>
@@ -826,14 +965,15 @@ export const AdminDashboardPage: React.FC = () => {
                                 }}
                                 className="px-2.5 py-1 text-xs border border-[#171717]/15 hover:bg-[#ECE8DF] cursor-pointer"
                               >
-                                {proj.published ? 'Unpublish' : 'Publish'}
+                                {proj.published ? 'إلغاء النشر' : 'نشر'}
                               </button>
                               <button
                                 type="button"
                                 disabled={idx === 0}
                                 onClick={() => moveProjectOrder(idx, idx - 1)}
                                 className="p-1.5 border border-[#171717]/15 disabled:opacity-30 cursor-pointer"
-                                aria-label="Move project up"
+                                aria-label="تحريك لأعلى"
+                                title="تحريك لأعلى"
                               >
                                 <ArrowUp className="w-3.5 h-3.5" />
                               </button>
@@ -842,7 +982,8 @@ export const AdminDashboardPage: React.FC = () => {
                                 disabled={idx === projects.length - 1}
                                 onClick={() => moveProjectOrder(idx, idx + 1)}
                                 className="p-1.5 border border-[#171717]/15 disabled:opacity-30 cursor-pointer"
-                                aria-label="Move project down"
+                                aria-label="تحريك لأسفل"
+                                title="تحريك لأسفل"
                               >
                                 <ArrowDown className="w-3.5 h-3.5" />
                               </button>
@@ -851,13 +992,14 @@ export const AdminDashboardPage: React.FC = () => {
                                 onClick={() => setEditingProject({ project: proj, isNew: false })}
                                 className="px-3 py-1 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] cursor-pointer"
                               >
-                                Edit &amp; Layout
+                                تعديل وتخطيط
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(proj)}
                                 className="p-1.5 text-[#6E6C66] hover:text-[#6B272B] cursor-pointer"
-                                aria-label={`Delete ${proj.title}`}
+                                aria-label={`حذف ${proj.title}`}
+                                title="حذف المشروع"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -918,11 +1060,17 @@ export const AdminDashboardPage: React.FC = () => {
         </main>
       </div>
 
+      <CmsTutorialOverlay
+        open={tutorialOpen}
+        onClose={closeTutorial}
+        onChangeTab={handleTutorialTabChange}
+      />
+
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Project?"
-        description={`Permanently delete "${deleteTarget?.title}" from Cloud Firestore?`}
-        confirmLabel="Delete Project"
+        title="حذف المشروع؟"
+        description={`هل تريد حذف «${deleteTarget?.title}» نهائياً من قاعدة البيانات؟ لا يمكن التراجع عن هذه الخطوة.`}
+        confirmLabel="حذف المشروع"
         onConfirm={async () => {
           if (!deleteTarget) return;
           await deleteProject(deleteTarget.id);

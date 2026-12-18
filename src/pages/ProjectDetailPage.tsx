@@ -5,31 +5,19 @@ import { PublicNavbar } from '../components/PublicNavbar';
 import { PublicFooter } from '../components/PublicFooter';
 import { ProjectLayoutRenderer } from '../components/ProjectLayoutRenderer';
 import { EditorialImage } from '../components/EditorialImage';
-import { fetchPublicPortfolio, PublicPortfolioBundle } from '../services/portfolioService';
-import { applyNoIndexSeo, applyProjectSeo } from '../lib/seo';
 import {
-  DEFAULT_ABOUT_CONTENT,
-  DEFAULT_CATEGORIES,
-  DEFAULT_HOMEPAGE_CONTENT,
-  DEFAULT_MEDIA_ASSETS,
-  DEFAULT_PROJECTS,
-  DEFAULT_SITE_SETTINGS,
-} from '../data/defaultPortfolioData';
+  EMPTY_SITE_SETTINGS,
+  fetchPublicPortfolio,
+  PublicPortfolioBundle,
+} from '../services/portfolioService';
+import { applyNoIndexSeo, applyProjectSeo } from '../lib/seo';
 import type { Project } from '../types/portfolio';
 
 export const ProjectDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  const [bundle, setBundle] = useState<PublicPortfolioBundle>({
-    siteSettings: DEFAULT_SITE_SETTINGS,
-    homepageContent: DEFAULT_HOMEPAGE_CONTENT,
-    aboutContent: DEFAULT_ABOUT_CONTENT,
-    categories: DEFAULT_CATEGORIES,
-    projects: DEFAULT_PROJECTS,
-    media: DEFAULT_MEDIA_ASSETS,
-    isFromFirestore: false,
-  });
+  const [bundle, setBundle] = useState<PublicPortfolioBundle | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -49,19 +37,24 @@ export const ProjectDetailPage: React.FC = () => {
     };
   }, [slug]);
 
+  const projects = bundle?.projects || [];
+  const categories = bundle?.categories || [];
+  const media = bundle?.media || [];
+  const settings = bundle?.siteSettings || EMPTY_SITE_SETTINGS;
+
   const projectIndex = useMemo(
-    () => bundle.projects.findIndex((p) => p.slug === slug),
-    [bundle.projects, slug]
+    () => projects.findIndex((p) => p.slug === slug),
+    [projects, slug]
   );
 
   const project: Project | undefined =
-    projectIndex >= 0 ? bundle.projects[projectIndex] : undefined;
+    projectIndex >= 0 ? projects[projectIndex] : undefined;
 
   const categoryLookup = useMemo(() => {
     const map = new Map<string, string>();
-    bundle.categories.forEach((c) => map.set(c.id, c.name));
+    categories.forEach((c) => map.set(c.id, c.name));
     return map;
-  }, [bundle.categories]);
+  }, [categories]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -69,51 +62,54 @@ export const ProjectDetailPage: React.FC = () => {
       const catNames = project.categoryIds
         .map((id) => categoryLookup.get(id))
         .filter((name): name is string => Boolean(name));
-      applyProjectSeo(project, bundle.siteSettings, catNames);
+      applyProjectSeo(project, settings, catNames);
     } else {
-      applyNoIndexSeo(`Not Found — ${bundle.siteSettings.studioName || bundle.siteSettings.designerName}`, bundle.siteSettings);
+      const brand = settings.studioName || settings.designerName;
+      applyNoIndexSeo(brand ? `Not Found — ${brand}` : '404', settings);
     }
-  }, [loaded, project, bundle.siteSettings, categoryLookup]);
+  }, [loaded, project, settings, categoryLookup]);
 
-  if (loaded && !project) {
+  if (!loaded) {
     return (
-      <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex flex-col">
-        <PublicNavbar logoText={bundle.siteSettings.logoText} activeSection="work" />
-        <main className="flex-1 flex items-center justify-center px-6 py-24">
-          <div className="text-center max-w-md">
-            <p className="font-mono-tabular text-xs text-[#6B272B] mb-3">404</p>
-            <h1 className="font-serif-editorial text-4xl font-medium mb-4">
-              Project monograph not found
-            </h1>
-            <p className="text-sm text-[#6E6C66] mb-8">
-              This commission may have been archived or moved to draft status.
-            </p>
-            <Link
-              to="/#work"
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Return to Selected Works</span>
-            </Link>
-          </div>
-        </main>
-        <PublicFooter settings={bundle.siteSettings} />
+      <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-[#171717]/20 border-t-[#6B272B] rounded-full animate-spin" />
       </div>
     );
   }
 
-  if (!project) return null;
+  if (!project) {
+    return (
+      <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex flex-col">
+        <PublicNavbar logoText={settings.logoText} activeSection="work" />
+        <main className="flex-1 flex items-center justify-center px-6 py-24">
+          <div className="text-center max-w-md">
+            <p className="font-mono-tabular text-xs text-[#6B272B] mb-3">404</p>
+            <h1 className="font-serif-editorial text-4xl font-medium mb-4">
+              Project not found
+            </h1>
+            <p className="text-sm text-[#6E6C66] mb-8">
+              This project may have been removed or saved as a draft.
+            </p>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Home</span>
+            </Link>
+          </div>
+        </main>
+        <PublicFooter settings={settings} />
+      </div>
+    );
+  }
 
   const prevProject =
-    projectIndex > 0
-      ? bundle.projects[projectIndex - 1]
-      : bundle.projects[bundle.projects.length - 1];
+    projectIndex > 0 ? projects[projectIndex - 1] : projects[projects.length - 1];
   const nextProject =
-    projectIndex < bundle.projects.length - 1
-      ? bundle.projects[projectIndex + 1]
-      : bundle.projects[0];
+    projectIndex < projects.length - 1 ? projects[projectIndex + 1] : projects[0];
 
-  const relatedProjects = bundle.projects
+  const relatedProjects = projects
     .filter(
       (p) =>
         p.id !== project.id &&
@@ -124,19 +120,21 @@ export const ProjectDetailPage: React.FC = () => {
   const fallbackRelated =
     relatedProjects.length > 0
       ? relatedProjects
-      : bundle.projects.filter((p) => p.id !== project.id).slice(0, 2);
+      : projects.filter((p) => p.id !== project.id).slice(0, 2);
 
   const categoriesText = project.categoryIds
     .map((id) => categoryLookup.get(id))
     .filter(Boolean)
     .join(' · ');
 
+  const metaParts = [categoriesText, project.year, project.client].filter(Boolean);
+
   return (
     <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex flex-col">
-      <PublicNavbar logoText={bundle.siteSettings.logoText} activeSection="work" />
+      <PublicNavbar logoText={settings.logoText} activeSection="work" />
 
       <main className="flex-1">
-        {/* Monograph Header */}
+        {/* Header */}
         <header className="pt-10 md:pt-16 pb-12 md:pb-16 border-b border-[#171717]/12">
           <div className="max-w-[1380px] mx-auto px-6 md:px-12">
             <button
@@ -145,18 +143,16 @@ export const ProjectDetailPage: React.FC = () => {
               className="inline-flex items-center gap-2 text-xs font-medium text-[#6E6C66] hover:text-[#171717] transition-colors mb-10 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Selected Works</span>
+              <span>Back</span>
             </button>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
               <div className="lg:col-span-7">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6C66] mb-4">
-                  <span>{categoriesText || 'Design'}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-tabular">{project.year}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{project.client}</span>
-                </div>
+                {metaParts.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6C66] mb-4">
+                    <span>{metaParts.join(' · ')}</span>
+                  </div>
+                )}
                 <h1 className="font-serif-editorial text-4xl md:text-6xl font-medium tracking-tight text-balance mb-4">
                   {project.title}
                 </h1>
@@ -168,32 +164,38 @@ export const ProjectDetailPage: React.FC = () => {
               </div>
 
               <div className="lg:col-span-5 space-y-6 pt-2">
-                <div>
-                  <p className="text-xs font-medium text-[#92908A] mb-2">Overview</p>
-                  <p className="text-sm text-[#171717]/85 leading-relaxed">
-                    {project.description}
-                  </p>
-                </div>
+                {project.description && (
+                  <div>
+                    <p className="text-xs font-medium text-[#92908A] mb-2">Overview</p>
+                    <p className="text-sm text-[#171717]/85 leading-relaxed">
+                      {project.description}
+                    </p>
+                  </div>
+                )}
 
                 {project.brief && (
                   <div>
-                    <p className="text-xs font-medium text-[#92908A] mb-2">Creative Brief</p>
+                    <p className="text-xs font-medium text-[#92908A] mb-2">Brief</p>
                     <p className="text-sm text-[#6E6C66] leading-relaxed">{project.brief}</p>
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-[#171717]/10 grid grid-cols-2 gap-6 text-xs">
-                  <div>
-                    <span className="block text-[#92908A] mb-1">Client</span>
-                    <span className="font-medium text-[#171717]">{project.client}</span>
+                {(project.client || project.services.length > 0) && (
+                  <div className="pt-4 border-t border-[#171717]/10 grid grid-cols-2 gap-6 text-xs">
+                    {project.client && (
+                      <div>
+                        <span className="block text-[#92908A] mb-1">Client</span>
+                        <span className="font-medium text-[#171717]">{project.client}</span>
+                      </div>
+                    )}
+                    {project.services.length > 0 && (
+                      <div>
+                        <span className="block text-[#92908A] mb-1">Deliverables</span>
+                        <span className="text-[#171717]">{project.services.join(' · ')}</span>
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <span className="block text-[#92908A] mb-1">Deliverables</span>
-                    <span className="text-[#171717]">
-                      {project.services.join(' · ') || 'Identity & Print'}
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -206,7 +208,7 @@ export const ProjectDetailPage: React.FC = () => {
           <div className="max-w-[1380px] mx-auto px-6 md:px-12 py-12 md:py-16">
             {(() => {
               const coverAsset = project.coverMediaId
-                ? bundle.media.find((m) => m.id === project.coverMediaId)
+                ? media.find((m) => m.id === project.coverMediaId)
                 : undefined;
               return (
                 <EditorialImage
@@ -223,7 +225,7 @@ export const ProjectDetailPage: React.FC = () => {
         ) : null}
 
         {/* Previous / Next Navigation */}
-        {bundle.projects.length > 1 && (
+        {projects.length > 1 && (
           <nav
             className="border-t border-[#171717]/12 bg-[#ECE8DF]/40"
             aria-label="Project Navigation"
@@ -236,7 +238,7 @@ export const ProjectDetailPage: React.FC = () => {
                 >
                   <span className="inline-flex items-center gap-1.5 text-xs text-[#6E6C66] group-hover:text-[#6B272B] mb-2">
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Previous Commission</span>
+                    <span>Previous</span>
                   </span>
                   <span className="font-serif-editorial text-2xl font-medium text-[#171717] group-hover:text-[#6B272B] transition-colors">
                     {prevProject.title}
@@ -250,7 +252,7 @@ export const ProjectDetailPage: React.FC = () => {
                   className="group flex flex-col items-start sm:items-end sm:text-right"
                 >
                   <span className="inline-flex items-center gap-1.5 text-xs text-[#6E6C66] group-hover:text-[#6B272B] mb-2">
-                    <span>Next Commission</span>
+                    <span>Next</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                   <span className="font-serif-editorial text-2xl font-medium text-[#171717] group-hover:text-[#6B272B] transition-colors">
@@ -270,7 +272,7 @@ export const ProjectDetailPage: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
                 {fallbackRelated.map((rel) => {
                   const relAsset = rel.coverMediaId
-                    ? bundle.media.find((m) => m.id === rel.coverMediaId)
+                    ? media.find((m) => m.id === rel.coverMediaId)
                     : undefined;
                   return (
                     <Link key={rel.id} to={`/work/${rel.slug}`} className="group block">
@@ -287,9 +289,11 @@ export const ProjectDetailPage: React.FC = () => {
                         <h3 className="font-serif-editorial text-2xl font-medium group-hover:text-[#6B272B] transition-colors">
                           {rel.title}
                         </h3>
-                        <span className="font-mono-tabular text-xs text-[#92908A]">
-                          {rel.year}
-                        </span>
+                        {rel.year && (
+                          <span className="font-mono-tabular text-xs text-[#92908A]">
+                            {rel.year}
+                          </span>
+                        )}
                       </div>
                     </Link>
                   );
@@ -300,7 +304,7 @@ export const ProjectDetailPage: React.FC = () => {
         )}
       </main>
 
-      <PublicFooter settings={bundle.siteSettings} />
+      <PublicFooter settings={settings} />
     </div>
   );
 };

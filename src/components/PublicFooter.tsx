@@ -8,18 +8,20 @@ interface PublicFooterProps {
 
 export const PublicFooter: React.FC<PublicFooterProps> = ({ settings }) => {
   const year = new Date().getFullYear();
+  const metaLine = [settings.location, settings.footerNote].filter(Boolean).join(' — ');
+  const copyrightName = settings.designerName || settings.studioName;
 
   return (
     <footer className="border-t border-[#171717]/12 bg-[#F5F3EE] text-[#171717]">
       <div className="max-w-[1380px] mx-auto px-6 md:px-12 py-10 md:py-14 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <p className="font-serif-editorial text-lg font-medium">{settings.studioName}</p>
-          <p className="text-xs text-[#6E6C66]">
-            {[settings.location || 'Copenhagen · London · New York', settings.footerNote]
-              .filter(Boolean)
-              .join(' — ')}
-          </p>
-        </div>
+        {(settings.studioName || metaLine) && (
+          <div className="space-y-1">
+            {settings.studioName && (
+              <p className="font-serif-editorial text-lg font-medium">{settings.studioName}</p>
+            )}
+            {metaLine && <p className="text-xs text-[#6E6C66]">{metaLine}</p>}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-6 text-xs text-[#6E6C66]">
           {settings.email && (
@@ -67,13 +69,15 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ settings }) => {
             to="/admin"
             className="text-[#6E6C66] hover:text-[#6B272B] transition-colors whitespace-nowrap"
           >
-            Studio CMS
+            Dashboard
           </Link>
         </div>
 
-        <p className="font-mono-tabular text-[11px] text-[#92908A]">
-          © {year} {settings.designerName}
-        </p>
+        {copyrightName && (
+          <p className="font-mono-tabular text-[11px] text-[#92908A]">
+            © {year} {copyrightName}
+          </p>
+        )}
       </div>
     </footer>
   );

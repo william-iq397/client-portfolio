@@ -38,6 +38,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.font-arabic {
+  font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 .text-balance {
   text-wrap: balance;
 }
