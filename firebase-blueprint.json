@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized studio administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account metadata isolated per UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Portfolio project discipline category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Artwork media reference with Google Drive ID and non-destructive crop settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "enum": ["drive", "local"] },
+        "driveFileId": { "type": "string", "maxLength": 256 },
+        "driveFolderId": { "type": "string", "maxLength": 256 },
+        "originalUrl": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "alt": { "type": "string", "maxLength": 300 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "cropSettings": { "type": "object" },
+        "focalPoint": { "type": "object" },
+        "sortOrder": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "source", "originalUrl", "fileName", "alt", "width", "height", "sortOrder", "isPublic", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Graphic design portfolio project with bespoke layout composition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "brief": { "type": "string", "maxLength": 5000 },
+        "categoryIds": { "type": "array" },
+        "client": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "year": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "services": { "type": "array" },
+        "coverImageUrl": { "type": "string", "maxLength": 1200 },
+        "coverMediaId": { "type": "string", "maxLength": 128 },
+        "coverAspectRatio": { "type": "string", "maxLength": 20 },
+        "gridSpan": { "type": "string", "enum": ["wide", "tall", "standard", "editorial"] },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "media": { "type": "array" },
+        "layout": { "type": "array" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "slug", "description", "categoryIds", "client", "year", "services", "featured", "published", "sortOrder", "media", "layout", "ownerId", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global studio branding, contact details, social links, Drive folder configuration, and SEO metadata.",
+      "type": "object",
+      "properties": {
+        "designerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "studioName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "logoText": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "logoImageUrl": { "type": "string", "maxLength": 1200 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "whatsapp": { "type": "string", "maxLength": 60 },
+        "instagramUrl": { "type": "string", "maxLength": 500 },
+        "behanceUrl": { "type": "string", "maxLength": 500 },
+        "linkedinUrl": { "type": "string", "maxLength": 500 },
+        "location": { "type": "string", "maxLength": 140 },
+        "footerNote": { "type": "string", "maxLength": 200 },
+        "seoTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "seoDescription": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "ogImageUrl": { "type": "string", "maxLength": 1200 },
+        "driveFolderId": { "type": "string", "maxLength": 256 },
+        "driveFolderName": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["designerName", "studioName", "logoText", "email", "seoTitle", "seoDescription", "updatedAt"]
+    },
+    "HomepageContent": {
+      "title": "HomepageContent",
+      "description": "Editable copy and sections for the one-page editorial portfolio.",
+      "type": "object",
+      "properties": {
+        "heroKicker": { "type": "string", "maxLength": 120 },
+        "heroHeading": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "heroSubtitle": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "heroPrimaryCtaLabel": { "type": "string", "maxLength": 80 },
+        "heroSecondaryCtaLabel": { "type": "string", "maxLength": 80 },
+        "philosophyLabel": { "type": "string", "maxLength": 80 },
+        "philosophyStatement": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "featuredKicker": { "type": "string", "maxLength": 120 },
+        "featuredSectionTitle": { "type": "string", "maxLength": 120 },
+        "featuredProjectIds": { "type": "array" },
+        "workKicker": { "type": "string", "maxLength": 120 },
+        "workTitle": { "type": "string", "maxLength": 120 },
+        "aboutPreviewHeading": { "type": "string", "maxLength": 200 },
+        "aboutPreviewBody": { "type": "string", "maxLength": 1200 },
+        "servicesKicker": { "type": "string", "maxLength": 120 },
+        "servicesHeading": { "type": "string", "maxLength": 160 },
+        "services": { "type": "array" },
+        "contactKicker": { "type": "string", "maxLength": 120 },
+        "contactHeading": { "type": "string", "maxLength": 200 },
+        "contactSubcopy": { "type": "string", "maxLength": 600 },
+        "contactAvailability": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroHeading", "heroSubtitle", "philosophyStatement", "services", "updatedAt"]
+    },
+    "AboutContent": {
+      "title": "AboutContent",
+      "description": "Designer biography, portrait, philosophy, experience, tools, and selected clients.",
+      "type": "object",
+      "properties": {
+        "sectionKicker": { "type": "string", "maxLength": 120 },
+        "portraitUrl": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "portraitMediaId": { "type": "string", "maxLength": 128 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "biography": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "philosophy": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "experience": { "type": "array" },
+        "skills": { "type": "array" },
+        "tools": { "type": "array" },
+        "clients": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["portraitUrl", "headline", "biography", "philosophy", "experience", "skills", "tools", "clients", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile PII isolated by UID."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Portfolio categories."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Google Drive and local media metadata plus non-destructive crop configs."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Portfolio projects with layout builder compositions."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site settings."
+    },
+    "/homepageContent/{contentId}": {
+      "schema": { "$ref": "#/entities/HomepageContent" },
+      "description": "Homepage editorial copy and featured section config."
+    },
+    "/aboutContent/{contentId}": {
+      "schema": { "$ref": "#/entities/AboutContent" },
+      "description": "About section biography, portrait, experience, tools, and clients."
+    }
+  }
+}

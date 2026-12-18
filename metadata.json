@@ -1,0 +1,6 @@
+{
+  "name": "Freja Lindqvist — Graphic Design Portfolio & Studio CMS",
+  "description": "Independent graphic design portfolio and editorial CMS with Swiss typography, custom project layout builder, non-destructive image cropping, and Google Drive artwork storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
