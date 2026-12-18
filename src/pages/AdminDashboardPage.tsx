@@ -515,12 +515,12 @@ export const AdminDashboardPage: React.FC = () => {
   return (
     <div dir="rtl" className="min-h-screen bg-[#ECE8DF]/40 text-[#171717] flex font-arabic">
       {/* Desktop Sidebar (right side in RTL) */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-l border-[#171717]/12 bg-[#F5F3EE]">
-        <div className="h-16 px-6 flex items-center justify-between border-b border-[#171717]/10">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-l border-[#171717]/12 bg-[#F5F3EE] sticky top-0 h-screen">
+        <div className="h-16 px-6 flex items-center justify-between border-b border-[#171717]/10 shrink-0">
           <span className="text-lg font-semibold text-[#171717]">لوحة التحكم</span>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto p-4 space-y-1">
           {NAV_LINKS.map((item) => {
             const active = activeTab === item.id;
             return (
