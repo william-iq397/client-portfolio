@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
   linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithEmailAndPassword,
   signInWithPopup,
   User,
@@ -11,10 +12,12 @@ import {
 import { doc, getDoc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'hsenmhmd1022@gmail.com';
-
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const databaseId = firebaseConfig.firestoreDatabaseId?.trim();
+export const db =
+  databaseId && databaseId !== '(default)'
+    ? getFirestore(app, databaseId)
+    : getFirestore(app);
 export const auth = getAuth(app);
 
 export const SCOPES = [
@@ -124,12 +127,6 @@ export async function emailPasswordSignIn(
 
 export async function checkIsAdminUser(user: User | null): Promise<boolean> {
   if (!user) return false;
-  if (
-    user.emailVerified &&
-    user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
-  ) {
-    return true;
-  }
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
     return snap.exists() && snap.data()?.role === 'admin';
@@ -149,11 +146,16 @@ export async function connectGoogleDrive(): Promise<string | null> {
         return cachedAccessToken;
       } catch (linkErr: unknown) {
         const code = (linkErr as { code?: string })?.code;
-        if (code === 'auth/provider-already-linked' || code === 'auth/credential-already-in-use') {
-          const result = await signInWithPopup(auth, googleProvider);
-          const cred = GoogleAuthProvider.credentialFromResult(result);
+        if (code === 'auth/provider-already-linked') {
+          const reauth = await reauthenticateWithPopup(auth.currentUser, googleProvider);
+          const cred = GoogleAuthProvider.credentialFromResult(reauth);
           cachedAccessToken = cred?.accessToken || null;
           return cachedAccessToken;
+        }
+        if (code === 'auth/credential-already-in-use') {
+          throw new Error(
+            'This Google account is already linked to a separate Firebase Auth user. Remove that separate Google user in Firebase Authentication so Drive links cleanly to your Email/Password admin account.'
+          );
         }
         throw linkErr;
       }

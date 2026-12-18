@@ -22,11 +22,8 @@ service cloud.firestore {
     function isVerifiedUser() {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
-    function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'hsenmhmd1022@gmail.com';
-    }
     function isAdmin() {
-      return isBootstrappedAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;

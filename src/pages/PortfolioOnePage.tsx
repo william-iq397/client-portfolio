@@ -718,7 +718,7 @@ export const PortfolioOnePage: React.FC = () => {
                       </span>
                       <a
                         href={`tel:${settings.phone.replace(/[^0-9+]/g, '')}`}
-                        className="font-serif-editorial text-2xl md:text-3xl font-mono-tabular text-[#171717] hover:text-[#6B272B] transition-colors"
+                        className="font-serif-editorial text-lg font-mono-tabular text-[#171717] hover:text-[#6B272B] transition-colors"
                       >
                         {settings.phone}
                       </a>
