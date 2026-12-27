@@ -64,13 +64,26 @@ async function startServer() {
 
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(distDir, { index: false }));
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        immutable: true,
+        maxAge: '1y',
+      })
+    );
+    app.use(express.static(distDir, { index: false, maxAge: '7d' }));
     app.get('*', async (req: Request, res: Response) => {
       try {
         const indexPath = path.join(distDir, 'index.html');
         const rawTemplate = fs.readFileSync(indexPath, 'utf-8');
         const withSeo = await injectDynamicSeoIntoHtml(rawTemplate, req);
-        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(withSeo);
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache',
+          })
+          .end(withSeo);
       } catch {
         res.sendFile(path.join(distDir, 'index.html'));
       }

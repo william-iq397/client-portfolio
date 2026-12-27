@@ -749,6 +749,63 @@ export function registerDriveRoutes(app: Express): void {
   });
 
   // 9. Public image & video streaming proxy for Drive-hosted portfolio assets
+  const ALLOWED_WIDTHS = [480, 640, 800, 960, 1200, 1600, 1800, 2000];
+  const MAX_CACHE_ENTRIES = 36;
+  const MAX_CACHE_BYTES = 900 * 1024;
+  const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+  interface CachedImageEntry {
+    buffer: Buffer;
+    contentType: string;
+    etag: string;
+    expiresAt: number;
+  }
+  const imageCache = new Map<string, CachedImageEntry>();
+
+  const pickTargetWidth = (raw: unknown): number => {
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) return 1200;
+    for (const w of ALLOWED_WIDTHS) {
+      if (parsed <= w) return w;
+    }
+    return 2000;
+  };
+
+  const getCachedImage = (key: string): CachedImageEntry | null => {
+    const entry = imageCache.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+      imageCache.delete(key);
+      return null;
+    }
+    // Refresh LRU position
+    imageCache.delete(key);
+    imageCache.set(key, entry);
+    return entry;
+  };
+
+  const setCachedImage = (key: string, entry: CachedImageEntry) => {
+    if (entry.buffer.byteLength > MAX_CACHE_BYTES) return;
+    if (imageCache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = imageCache.keys().next().value;
+      if (oldestKey) imageCache.delete(oldestKey);
+    }
+    imageCache.set(key, entry);
+  };
+
+  const fetchWithTimeout = async (
+    url: string,
+    init: RequestInit,
+    timeoutMs: number
+  ): Promise<globalThis.Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   app.get('/api/drive/public/:fileId', async (req: Request, res: Response) => {
     const { fileId } = req.params;
     if (!DRIVE_ID_REGEX.test(fileId)) {
@@ -757,6 +814,29 @@ export function registerDriveRoutes(app: Express): void {
     }
 
     const isVideoHint = req.query.kind === 'video' || typeof req.headers.range === 'string';
+    const targetWidth = pickTargetWidth(req.query.w);
+    const cacheKey = `${fileId}:w${targetWidth}`;
+
+    if (!isVideoHint) {
+      const cached = getCachedImage(cacheKey);
+      if (cached) {
+        res.setHeader('Content-Type', cached.contentType);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800'
+        );
+        res.setHeader('ETag', cached.etag);
+        if (req.headers['if-none-match'] === cached.etag) {
+          res.status(304).end();
+          return;
+        }
+        res.setHeader('Content-Length', String(cached.buffer.byteLength));
+        res.status(200).send(cached.buffer);
+        return;
+      }
+    }
+
     const upstreamHeaders: Record<string, string> = {};
     if (typeof req.headers.range === 'string') {
       upstreamHeaders.Range = req.headers.range;
@@ -764,7 +844,8 @@ export function registerDriveRoutes(app: Express): void {
 
     try {
       const imageCandidates = [
-        `https://lh3.googleusercontent.com/d/${fileId}=w2000`,
+        `https://lh3.googleusercontent.com/d/${fileId}=w${targetWidth}`,
+        `https://drive.google.com/thumbnail?id=${fileId}&sz=w${targetWidth}`,
         `https://drive.google.com/uc?export=view&id=${fileId}`,
       ];
       const videoCandidates = [
@@ -777,10 +858,17 @@ export function registerDriveRoutes(app: Express): void {
         : [...imageCandidates, ...videoCandidates];
 
       for (const candidateUrl of candidates) {
-        const mediaRes = await fetch(candidateUrl, {
-          redirect: 'follow',
-          headers: upstreamHeaders,
-        });
+        let mediaRes: globalThis.Response;
+        try {
+          mediaRes = await fetchWithTimeout(
+            candidateUrl,
+            { redirect: 'follow', headers: upstreamHeaders },
+            isVideoHint ? 15000 : 8000
+          );
+        } catch {
+          continue;
+        }
+
         const rawCt = (mediaRes.headers.get('content-type') || '').toLowerCase();
         const isImage = rawCt.startsWith('image/');
         const isVideo = rawCt.startsWith('video/');
@@ -791,12 +879,35 @@ export function registerDriveRoutes(app: Express): void {
           (mediaRes.ok || mediaRes.status === 206) &&
           (isImage || isVideo || isBinaryVideoFallback)
         ) {
-          res.status(mediaRes.status);
-          res.setHeader(
-            'Content-Type',
-            isBinaryVideoFallback ? 'video/mp4' : rawCt
-          );
+          const finalCt = isBinaryVideoFallback ? 'video/mp4' : rawCt;
+          res.setHeader('Content-Type', finalCt);
           res.setHeader('X-Content-Type-Options', 'nosniff');
+
+          if (isImage && mediaRes.status === 200) {
+            const arrayBuf = await mediaRes.arrayBuffer();
+            const buffer = Buffer.from(arrayBuf);
+            const etag = `W/"${fileId}-${targetWidth}-${buffer.byteLength}"`;
+            setCachedImage(cacheKey, {
+              buffer,
+              contentType: finalCt,
+              etag,
+              expiresAt: Date.now() + CACHE_TTL_MS,
+            });
+            res.setHeader(
+              'Cache-Control',
+              'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800'
+            );
+            res.setHeader('ETag', etag);
+            if (req.headers['if-none-match'] === etag) {
+              res.status(304).end();
+              return;
+            }
+            res.setHeader('Content-Length', String(buffer.byteLength));
+            res.status(200).send(buffer);
+            return;
+          }
+
+          res.status(mediaRes.status);
           res.setHeader(
             'Cache-Control',
             'public, max-age=3600, stale-while-revalidate=86400'

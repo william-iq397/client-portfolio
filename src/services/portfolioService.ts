@@ -113,6 +113,45 @@ export function safeId(prefix = 'id'): string {
   return `${prefix}-${Date.now()}-${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
+const PUBLIC_CACHE_KEY = 'portfolio_public_bundle_v1';
+const PUBLIC_CACHE_TTL_MS = 5 * 60 * 1000;
+let memoryBundle: PublicPortfolioBundle | null = null;
+let memoryCachedAt = 0;
+
+export function getCachedPublicPortfolio(): PublicPortfolioBundle | null {
+  if (memoryBundle && Date.now() - memoryCachedAt < PUBLIC_CACHE_TTL_MS) {
+    return memoryBundle;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.sessionStorage.getItem(PUBLIC_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { at: number; data: PublicPortfolioBundle };
+        if (parsed?.data && Date.now() - parsed.at < PUBLIC_CACHE_TTL_MS) {
+          memoryBundle = parsed.data;
+          memoryCachedAt = parsed.at;
+          return parsed.data;
+        }
+      }
+    } catch {
+      // Ignore storage failures
+    }
+  }
+  return memoryBundle;
+}
+
+export function invalidatePortfolioCache(): void {
+  memoryBundle = null;
+  memoryCachedAt = 0;
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.removeItem(PUBLIC_CACHE_KEY);
+    } catch {
+      // Ignore storage failures
+    }
+  }
+}
+
 export async function fetchPublicPortfolio(): Promise<PublicPortfolioBundle> {
   const [
     settingsSnap,
@@ -177,7 +216,7 @@ export async function fetchPublicPortfolio(): Promise<PublicPortfolioBundle> {
   const hasHomepage = Boolean(homepageSnap && homepageSnap.exists());
   const hasAbout = Boolean(aboutSnap && aboutSnap.exists());
 
-  return {
+  const bundle: PublicPortfolioBundle = {
     siteSettings: hasSettings
       ? { ...EMPTY_SITE_SETTINGS, ...(settingsSnap!.data() as Partial<SiteSettings>) }
       : EMPTY_SITE_SETTINGS,
@@ -192,6 +231,21 @@ export async function fetchPublicPortfolio(): Promise<PublicPortfolioBundle> {
     media,
     isFromFirestore: Boolean(hasSettings || hasHomepage || hasAbout || projects.length > 0),
   };
+
+  memoryBundle = bundle;
+  memoryCachedAt = Date.now();
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(
+        PUBLIC_CACHE_KEY,
+        JSON.stringify({ at: memoryCachedAt, data: bundle })
+      );
+    } catch {
+      // Ignore quota exceeded
+    }
+  }
+
+  return bundle;
 }
 
 export async function fetchAdminPortfolioBundle(): Promise<{
@@ -297,6 +351,7 @@ export async function saveProject(
         { merge: true }
       );
     }
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -305,6 +360,7 @@ export async function saveProject(
 export async function deleteProject(projectId: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'projects', projectId));
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `projects/${projectId}`);
   }
@@ -320,6 +376,7 @@ export async function reorderProjects(projects: Project[]): Promise<void> {
   });
   try {
     await batch.commit();
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, 'projects');
   }
@@ -342,6 +399,7 @@ export async function saveCategory(category: Category, isNew: boolean): Promise<
   }
   try {
     await setDoc(doc(db, 'categories', category.id), payload, { merge: !isNew });
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -350,6 +408,7 @@ export async function saveCategory(category: Category, isNew: boolean): Promise<
 export async function deleteCategory(categoryId: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'categories', categoryId));
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `categories/${categoryId}`);
   }
@@ -365,6 +424,7 @@ export async function reorderCategories(categories: Category[]): Promise<void> {
   });
   try {
     await batch.commit();
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, 'categories');
   }
@@ -408,6 +468,7 @@ export async function saveMediaAsset(
 
   try {
     await setDoc(doc(db, 'media', asset.id), payload, { merge: !isNew });
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -416,6 +477,7 @@ export async function saveMediaAsset(
 export async function deleteMediaAsset(mediaId: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'media', mediaId));
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `media/${mediaId}`);
   }
@@ -449,6 +511,7 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       driveFolderName: clampString(settings.driveFolderName, 200),
       updatedAt: serverTimestamp(),
     });
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'siteSettings/main');
   }
@@ -480,6 +543,7 @@ export async function saveHomepageContent(content: HomepageContent): Promise<voi
       contactAvailability: clampString(content.contactAvailability, 200),
       updatedAt: serverTimestamp(),
     });
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'homepageContent/main');
   }
@@ -504,6 +568,7 @@ export async function saveAboutContent(content: AboutContent): Promise<void> {
       clients: (content.clients || []).slice(0, 40),
       updatedAt: serverTimestamp(),
     });
+    invalidatePortfolioCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'aboutContent/main');
   }

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { LayoutBlock, LayoutImageItem, SpacingScale } from '../types/portfolio';
 import { EditorialImage } from './EditorialImage';
+import { InkReveal } from './atelier/AtelierPrimitives';
 
 const SPACING_TOP_MAP: Record<SpacingScale, string> = {
   none: 'pt-0',
@@ -16,7 +17,13 @@ const SPACING_BOTTOM_MAP: Record<SpacingScale, string> = {
   generous: 'pb-20 md:pb-28',
 };
 
-function renderImageItem(item: LayoutImageItem, idx: number, forceFull = false) {
+function renderImageItem(
+  item: LayoutImageItem,
+  idx: number,
+  preferredWidth: number,
+  forceFull = false,
+  onOpenImage?: (url: string) => void
+) {
   const alignClass =
     item.alignment === 'left'
       ? 'mr-auto'
@@ -32,30 +39,43 @@ function renderImageItem(item: LayoutImageItem, idx: number, forceFull = false) 
       : 'w-full max-w-5xl';
 
   return (
-    <div key={`${item.imageId}-${idx}`} className={`${widthClass} ${alignClass}`}>
-      <EditorialImage
-        src={item.url}
-        alt={item.alt}
-        mimeType={item.mimeType}
-        driveFileId={item.driveFileId}
-        aspectRatio={item.aspectRatio}
-        customWidth={item.widthMode === 'custom' ? item.customWidth : undefined}
-        customHeight={item.customHeight || undefined}
-        objectFit={item.objectFit}
-        focalPoint={item.focalPoint}
-        cropSettings={item.cropSettings}
-        caption={item.caption}
-        videoInteractive
-      />
-    </div>
+    <InkReveal
+      key={`${item.imageId}-${idx}`}
+      delay={Math.min(idx * 0.06, 0.2)}
+      className={`${widthClass} ${alignClass}`}
+    >
+      <div className="atelier-polaroid p-2.5 md:p-3.5">
+        <EditorialImage
+          src={item.url}
+          alt={item.alt}
+          mimeType={item.mimeType}
+          driveFileId={item.driveFileId}
+          aspectRatio={item.aspectRatio}
+          customWidth={item.widthMode === 'custom' ? item.customWidth : undefined}
+          customHeight={item.customHeight || undefined}
+          objectFit={item.objectFit}
+          focalPoint={item.focalPoint}
+          cropSettings={item.cropSettings}
+          caption={item.caption}
+          preferredWidth={preferredWidth}
+          variant="atelier"
+          videoInteractive
+          onExpand={onOpenImage ? () => onOpenImage(item.url) : undefined}
+        />
+      </div>
+    </InkReveal>
   );
 }
 
 interface ProjectLayoutRendererProps {
   blocks: LayoutBlock[];
+  onOpenImage?: (url: string) => void;
 }
 
-export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({ blocks }) => {
+export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
+  blocks,
+  onOpenImage,
+}) => {
   if (!blocks || blocks.length === 0) return null;
 
   return (
@@ -63,11 +83,17 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({ bl
       {blocks.map((block) => {
         const pt = SPACING_TOP_MAP[block.spacingTop || 'standard'];
         const pb = SPACING_BOTTOM_MAP[block.spacingBottom || 'standard'];
-        const bg = block.background || '#F5F3EE';
+        const rawBg = (block.background || '').trim();
+        const lower = rawBg.toLowerCase();
+        const bg =
+          !rawBg || lower === '#f5f3ee' || lower === '#ece8df' || lower === '#ffffff'
+            ? '#F3EBDD'
+            : rawBg;
         const isDarkBg =
-          bg.toLowerCase() === '#171717' ||
-          bg.toLowerCase() === '#6b272b' ||
-          bg.toLowerCase() === '#000000';
+          lower === '#171717' ||
+          lower === '#6b272b' ||
+          lower === '#000000' ||
+          lower === '#162336';
 
         return (
           <section
@@ -77,37 +103,45 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({ bl
           >
             <div className="max-w-[1380px] mx-auto px-6 md:px-12">
               {block.layoutType === 'full-width' && block.images[0] && (
-                <div className={block.images[0].widthMode === 'full' ? '-mx-6 md:-mx-12' : ''}>
-                  {renderImageItem(block.images[0], 0)}
+                <div className={block.images[0].widthMode === 'full' ? '-mx-2 md:-mx-6' : ''}>
+                  {renderImageItem(block.images[0], 0, 1400, false, onOpenImage)}
                 </div>
               )}
 
               {block.layoutType === 'two-up' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 items-start">
-                  {block.images.slice(0, 2).map((img, i) => renderImageItem(img, i, true))}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 items-start">
+                  {block.images.slice(0, 2).map((img, i) =>
+                    renderImageItem(img, i, 960, true, onOpenImage)
+                  )}
                 </div>
               )}
 
               {block.layoutType === 'three-column' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 items-start">
-                  {block.images.slice(0, 3).map((img, i) => renderImageItem(img, i, true))}
+                  {block.images.slice(0, 3).map((img, i) =>
+                    renderImageItem(img, i, 640, true, onOpenImage)
+                  )}
                 </div>
               )}
 
               {block.layoutType === 'asymmetric-grid' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-end">
                   {block.images[0] && (
-                    <div className="lg:col-span-7">{renderImageItem(block.images[0], 0, true)}</div>
+                    <div className="lg:col-span-7">
+                      {renderImageItem(block.images[0], 0, 1200, true, onOpenImage)}
+                    </div>
                   )}
                   {block.images[1] && (
-                    <div className="lg:col-span-5">{renderImageItem(block.images[1], 1, true)}</div>
+                    <div className="lg:col-span-5">
+                      {renderImageItem(block.images[1], 1, 800, true, onOpenImage)}
+                    </div>
                   )}
                 </div>
               )}
 
               {block.layoutType === 'text-alongside' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-                  <div
+                  <InkReveal
                     className={`lg:col-span-5 ${
                       block.textPosition === 'right' ? 'lg:order-2' : 'lg:order-1'
                     }`}
@@ -115,7 +149,7 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({ bl
                     {block.textHeading && (
                       <h3
                         className={`font-serif-editorial text-2xl md:text-3xl font-medium tracking-tight mb-4 text-balance ${
-                          isDarkBg ? 'text-[#F5F3EE]' : 'text-[#171717]'
+                          isDarkBg ? 'text-[#FBF6EC]' : 'text-[#162336]'
                         }`}
                       >
                         {block.textHeading}
@@ -124,29 +158,34 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({ bl
                     {block.textBody && (
                       <p
                         className={`text-sm md:text-base leading-relaxed max-w-prose ${
-                          isDarkBg ? 'text-[#F5F3EE]/80' : 'text-[#6E6C66]'
+                          isDarkBg ? 'text-[#FBF6EC]/80' : 'text-[#4B5360]'
                         }`}
                       >
                         {block.textBody}
                       </p>
                     )}
-                  </div>
+                  </InkReveal>
                   <div
                     className={`lg:col-span-7 ${
                       block.textPosition === 'right' ? 'lg:order-1' : 'lg:order-2'
                     }`}
                   >
-                    {block.images[0] && renderImageItem(block.images[0], 0, true)}
+                    {block.images[0] &&
+                      renderImageItem(block.images[0], 0, 1200, true, onOpenImage)}
                   </div>
                 </div>
               )}
 
               {block.layoutType === 'hero-plus-supporting' && (
                 <div className="space-y-8 md:space-y-12">
-                  {block.images[0] && <div>{renderImageItem(block.images[0], 0, true)}</div>}
+                  {block.images[0] && (
+                    <div>{renderImageItem(block.images[0], 0, 1200, true, onOpenImage)}</div>
+                  )}
                   {block.images.length > 1 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
-                      {block.images.slice(1).map((img, i) => renderImageItem(img, i + 1, true))}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
+                      {block.images.slice(1).map((img, i) =>
+                        renderImageItem(img, i + 1, 960, true, onOpenImage)
+                      )}
                     </div>
                   )}
                 </div>
@@ -158,3 +197,4 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({ bl
     </div>
   );
 };
+

@@ -29,20 +29,20 @@ export const NotFoundPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex flex-col">
+    <div className="atelier-root min-h-screen flex flex-col">
       <PublicNavbar logoText={settings.logoText} visibleSections={[]} />
-      <main className="flex-1 flex items-center justify-center px-6 py-24">
-        <div className="max-w-lg text-center">
-          <p className="font-mono-tabular text-xs tracking-widest text-[#6B272B] mb-3">404</p>
-          <h1 className="font-serif-editorial text-5xl font-medium tracking-tight mb-4">
-            Page Not Found
+      <main className="flex-1 flex items-center justify-center px-6 py-24 atelier-drafting-grid">
+        <div className="max-w-lg text-center atelier-polaroid p-10 md:p-14 -rotate-[1deg]">
+          <p className="font-mono-tabular text-xs tracking-widest text-[#7E2A2B] mb-3">404</p>
+          <h1 className="font-serif-editorial italic text-5xl font-medium tracking-tight text-[#162336] mb-4">
+            Page Missing
           </h1>
-          <p className="text-sm text-[#6E6C66] leading-relaxed mb-8">
-            The requested page does not exist or has been moved.
+          <p className="text-sm text-[#5C4E3E] leading-relaxed mb-8">
+            This sheet could not be found in the studio archive.
           </p>
           <Link
             to="/"
-            className="inline-flex items-center gap-2 px-6 py-3 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 text-xs font-medium bg-[#162336] text-[#FBF6EC] hover:bg-[#243854] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Return Home</span>

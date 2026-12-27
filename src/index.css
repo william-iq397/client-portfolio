@@ -46,6 +46,220 @@
   text-wrap: balance;
 }
 
+/* =====================================================================
+   LIVING INK STUDIO — Scoped Public Atelier Theme
+   Admin dashboard (/admin) sits outside .atelier-root and stays intact.
+   ===================================================================== */
+.atelier-root {
+  --parchment-base: #F3EBDD;
+  --parchment-light: #FAF6EE;
+  --parchment-deep: #E5D9C3;
+  --walnut-desk: #6C4F38;
+  --walnut-soft: rgba(108, 79, 56, 0.14);
+  --ink-prussian: #162336;
+  --ink-indigo: #243854;
+  --ink-wash: #556B84;
+  --ink-sepia: #5C4E3E;
+  --ink-muted: #6C6255;
+  --ink-hairline: rgba(22, 35, 54, 0.16);
+  --brass-gold: #A98340;
+  --brass-bright: #C9A45A;
+  --stamp-crimson: #7E2A2B;
+  background-color: var(--parchment-base);
+  color: var(--ink-prussian);
+  overflow-x: clip;
+}
+
+.font-ink-script {
+  font-family: 'Alex Brush', 'Cormorant Garamond', cursive;
+  font-weight: 400;
+}
+
+/* Fine architectural drafting grid */
+.atelier-drafting-grid {
+  background-image:
+    linear-gradient(to right, rgba(36, 56, 84, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(36, 56, 84, 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* Warm kraft / corkboard panel for Polaroid gallery */
+.atelier-corkboard {
+  background-color: #C7AD8E;
+  background-image:
+    radial-gradient(rgba(82, 54, 30, 0.12) 1px, transparent 0),
+    radial-gradient(rgba(255, 248, 232, 0.18) 1px, transparent 0),
+    linear-gradient(155deg, rgba(255, 246, 228, 0.2) 0%, rgba(108, 79, 56, 0.24) 100%);
+  background-size: 18px 18px, 11px 11px, 100% 100%;
+  background-position: 0 0, 7px 6px, 0 0;
+  box-shadow:
+    inset 0 2px 12px rgba(56, 36, 20, 0.24),
+    inset 0 -1px 0 rgba(255, 249, 235, 0.35),
+    0 1px 0 rgba(22, 35, 54, 0.08);
+}
+
+/* Tactile cotton-rag parchment desk canvas (pure CSS — zero JPEG decode or full-screen blend) */
+.atelier-desk-frame {
+  background-color: #F2E9D8;
+  background-image:
+    radial-gradient(ellipse 46% 36% at 6% 4%, rgba(186, 158, 122, 0.24) 0%, transparent 72%),
+    radial-gradient(ellipse 44% 38% at 96% 18%, rgba(176, 146, 110, 0.2) 0%, transparent 70%),
+    radial-gradient(ellipse 52% 40% at 88% 82%, rgba(168, 138, 102, 0.22) 0%, transparent 74%),
+    radial-gradient(ellipse 48% 36% at 8% 72%, rgba(182, 152, 114, 0.18) 0%, transparent 72%),
+    linear-gradient(180deg, #F6EFE2 0%, #EFE5D3 50%, #F4ECE0 100%);
+}
+
+/* Defer layout/paint for off-screen sections while preserving anchor scrolling */
+.atelier-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 680px;
+}
+
+/* Thick archival Polaroid matte card */
+.atelier-polaroid {
+  background: linear-gradient(180deg, #FCF9F2 0%, #F4ECDF 100%);
+  box-shadow:
+    0 10px 26px -10px rgba(22, 35, 54, 0.28),
+    0 2px 6px rgba(22, 35, 54, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.atelier-polaroid:hover {
+  box-shadow:
+    0 24px 44px -14px rgba(22, 35, 54, 0.34),
+    0 6px 14px rgba(22, 35, 54, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Vintage postcard ruled card */
+.atelier-postcard {
+  background: linear-gradient(145deg, #FBF6EC 0%, #EFE4CE 55%, #E7D8BE 100%);
+  box-shadow:
+    0 18px 40px -18px rgba(22, 35, 54, 0.32),
+    0 2px 8px rgba(56, 36, 20, 0.14),
+    inset 0 0 0 1px rgba(92, 78, 62, 0.18);
+}
+
+/* Translucent archival masking tape strip (no blur layer cost) */
+.atelier-tape {
+  background: linear-gradient(
+    90deg,
+    rgba(244, 232, 204, 0.8) 0%,
+    rgba(251, 244, 224, 0.9) 50%,
+    rgba(238, 224, 192, 0.78) 100%
+  );
+  box-shadow:
+    0 1px 3px rgba(22, 35, 54, 0.14),
+    inset 0 0 0 1px rgba(154, 130, 92, 0.2);
+}
+
+/* Torn deckle-edge contact slip */
+.atelier-torn-edge {
+  clip-path: polygon(
+    0% 1%, 6% 0%, 14% 1.4%, 23% 0.2%, 34% 1.2%, 45% 0%, 56% 1.3%, 68% 0.3%,
+    79% 1.4%, 90% 0.2%, 98% 1.2%, 100% 0%, 99.4% 14%, 100% 29%, 99.2% 45%,
+    100% 62%, 99.3% 79%, 100% 94%, 98.8% 99.5%, 88% 98.5%, 76% 100%, 64% 98.7%,
+    52% 99.8%, 39% 98.4%, 27% 100%, 15% 98.6%, 4% 99.8%, 0.4% 98%, 0% 82%,
+    0.8% 66%, 0% 48%, 0.7% 31%, 0% 15%
+  );
+}
+
+/* Shimmer parchment skeleton while Drive images load */
+@keyframes atelier-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.atelier-skeleton {
+  background: linear-gradient(
+    110deg,
+    #EAE0CD 25%,
+    #F7F1E4 45%,
+    #EAE0CD 65%
+  );
+  background-size: 200% 100%;
+  animation: atelier-shimmer 1.8s ease-in-out infinite;
+}
+
+/* Subtle click ink-splash ripple animation */
+@keyframes atelier-ink-bloom {
+  0% {
+    transform: translate(-50%, -50%) scale(0.18);
+    opacity: 0.42;
+  }
+  60% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0;
+  }
+}
+
+.atelier-ink-ripple {
+  animation: atelier-ink-bloom 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Metallic brushed brass thumbtack */
+.atelier-brass-pin {
+  background: radial-gradient(circle at 34% 30%, #EBD08E 0%, #B89146 52%, #6E5120 100%);
+  box-shadow:
+    0 3px 5px rgba(22, 35, 54, 0.38),
+    0 1px 1px rgba(22, 35, 54, 0.32),
+    inset 0 1px 1px rgba(255, 248, 220, 0.72);
+}
+
+/* Distressed ink seal look using GPU-friendly rendering (no CPU SVG turbulence filter) */
+.atelier-stamp {
+  opacity: 0.9;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Soft walnut desk border on wide screens only */
+@media (min-width: 1440px) {
+  .atelier-paper-border {
+    box-shadow:
+      0 0 0 1px rgba(108, 79, 56, 0.14),
+      0 18px 60px -28px rgba(56, 36, 20, 0.25);
+  }
+}
+
+/* Smooth infinite client stamp marquee (GPU compositor-only) */
+@keyframes atelier-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.atelier-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+  animation: atelier-marquee-scroll 34s linear infinite;
+}
+
+.atelier-marquee-viewport:hover .atelier-marquee-track,
+.atelier-marquee-viewport:focus-within .atelier-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-skeleton,
+  .atelier-ink-ripple,
+  .atelier-marquee-track {
+    animation: none !important;
+  }
+}
+
 /* Official Google Sign-In Material Button Styling */
 .gsi-material-button {
   user-select: none;

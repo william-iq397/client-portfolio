@@ -6,19 +6,33 @@ import { PublicFooter } from '../components/PublicFooter';
 import { ProjectLayoutRenderer } from '../components/ProjectLayoutRenderer';
 import { EditorialImage } from '../components/EditorialImage';
 import {
+  AtelierFloatingControls,
+  InkCursorAtmosphere,
+  InkFilterDefs,
+  InkReveal,
+  InkSectionDivider,
+  InkUnderlineFlourish,
+} from '../components/atelier/AtelierPrimitives';
+import { ImageLightbox, LightboxSlide } from '../components/atelier/ImageLightbox';
+import { isVideoMedia } from '../services/driveService';
+import {
   EMPTY_SITE_SETTINGS,
   fetchPublicPortfolio,
+  getCachedPublicPortfolio,
   PublicPortfolioBundle,
 } from '../services/portfolioService';
 import { applyNoIndexSeo, applyProjectSeo } from '../lib/seo';
+import { playPinTick } from '../lib/atelierAudio';
 import type { Project } from '../types/portfolio';
 
 export const ProjectDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  const [bundle, setBundle] = useState<PublicPortfolioBundle | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const initialCache = getCachedPublicPortfolio();
+  const [bundle, setBundle] = useState<PublicPortfolioBundle | null>(initialCache);
+  const [loaded, setLoaded] = useState<boolean>(Boolean(initialCache));
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -56,6 +70,44 @@ export const ProjectDetailPage: React.FC = () => {
     return map;
   }, [categories]);
 
+  const lightboxSlides: LightboxSlide[] = useMemo(() => {
+    if (!project) return [];
+    const slides: LightboxSlide[] = [];
+    if (project.layout && project.layout.length > 0) {
+      for (const block of project.layout) {
+        for (const item of block.images) {
+          if (item.url && !isVideoMedia(item.mimeType, item.url)) {
+            slides.push({
+              url: item.url,
+              alt: item.alt || project.title,
+              caption: item.caption || item.alt || project.title,
+            });
+          }
+        }
+      }
+    } else if (project.coverImageUrl) {
+      const coverAsset = project.coverMediaId
+        ? media.find((m) => m.id === project.coverMediaId)
+        : undefined;
+      if (!isVideoMedia(coverAsset?.mimeType, project.coverImageUrl)) {
+        slides.push({
+          url: project.coverImageUrl,
+          alt: project.title,
+          caption: project.subtitle || project.title,
+        });
+      }
+    }
+    return slides;
+  }, [project, media]);
+
+  const openLightboxByUrl = (url: string) => {
+    const idx = lightboxSlides.findIndex((s) => s.url === url);
+    if (idx >= 0) {
+      playPinTick();
+      setLightboxIndex(idx);
+    }
+  };
+
   useEffect(() => {
     if (!loaded) return;
     if (project) {
@@ -71,28 +123,28 @@ export const ProjectDetailPage: React.FC = () => {
 
   if (!loaded) {
     return (
-      <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-[#171717]/20 border-t-[#6B272B] rounded-full animate-spin" />
+      <div className="atelier-root min-h-screen flex items-center justify-center">
+        <div className="w-7 h-7 border-2 border-[#162336]/20 border-t-[#162336] rounded-full animate-spin" />
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex flex-col">
+      <div className="atelier-root min-h-screen flex flex-col">
         <PublicNavbar logoText={settings.logoText} activeSection="work" />
         <main className="flex-1 flex items-center justify-center px-6 py-24">
-          <div className="text-center max-w-md">
-            <p className="font-mono-tabular text-xs text-[#6B272B] mb-3">404</p>
-            <h1 className="font-serif-editorial text-4xl font-medium mb-4">
+          <div className="text-center max-w-md atelier-polaroid p-10">
+            <p className="font-mono-tabular text-xs text-[#7E2A2B] mb-3">404</p>
+            <h1 className="font-serif-editorial italic text-4xl font-medium text-[#162336] mb-4">
               Project not found
             </h1>
-            <p className="text-sm text-[#6E6C66] mb-8">
+            <p className="text-sm text-[#5C4E3E] mb-8">
               This project may have been removed or saved as a draft.
             </p>
             <Link
               to="/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#171717] text-[#F5F3EE] hover:bg-[#6B272B] transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#162336] text-[#FBF6EC] hover:bg-[#243854] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Home</span>
@@ -130,181 +182,223 @@ export const ProjectDetailPage: React.FC = () => {
   const metaParts = [categoriesText, project.year, project.client].filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-[#F5F3EE] text-[#171717] flex flex-col">
-      <PublicNavbar logoText={settings.logoText} activeSection="work" />
+    <div className="atelier-root atelier-desk-frame relative min-h-screen flex flex-col">
+      <InkFilterDefs />
+      <InkCursorAtmosphere />
+      <AtelierFloatingControls />
 
-      <main className="flex-1">
-        {/* Header */}
-        <header className="pt-10 md:pt-16 pb-12 md:pb-16 border-b border-[#171717]/12">
-          <div className="max-w-[1380px] mx-auto px-6 md:px-12">
-            <button
-              type="button"
-              onClick={() => navigate('/#work')}
-              className="inline-flex items-center gap-2 text-xs font-medium text-[#6E6C66] hover:text-[#171717] transition-colors mb-10 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
-            </button>
+      <div className="relative z-10 flex flex-col flex-1 atelier-paper-border">
+        <PublicNavbar logoText={settings.logoText} activeSection="work" />
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-              <div className="lg:col-span-7">
-                {metaParts.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6C66] mb-4">
-                    <span>{metaParts.join(' · ')}</span>
-                  </div>
-                )}
-                <h1 className="font-serif-editorial text-4xl md:text-6xl font-medium tracking-tight text-balance mb-4">
-                  {project.title}
-                </h1>
-                {project.subtitle && (
-                  <p className="text-base md:text-lg text-[#6E6C66] max-w-xl leading-relaxed">
-                    {project.subtitle}
-                  </p>
-                )}
-              </div>
-
-              <div className="lg:col-span-5 space-y-6 pt-2">
-                {project.description && (
-                  <div>
-                    <p className="text-xs font-medium text-[#92908A] mb-2">Overview</p>
-                    <p className="text-sm text-[#171717]/85 leading-relaxed">
-                      {project.description}
-                    </p>
-                  </div>
-                )}
-
-                {project.brief && (
-                  <div>
-                    <p className="text-xs font-medium text-[#92908A] mb-2">Brief</p>
-                    <p className="text-sm text-[#6E6C66] leading-relaxed">{project.brief}</p>
-                  </div>
-                )}
-
-                {(project.client || project.services.length > 0) && (
-                  <div className="pt-4 border-t border-[#171717]/10 grid grid-cols-2 gap-6 text-xs">
-                    {project.client && (
-                      <div>
-                        <span className="block text-[#92908A] mb-1">Client</span>
-                        <span className="font-medium text-[#171717]">{project.client}</span>
-                      </div>
-                    )}
-                    {project.services.length > 0 && (
-                      <div>
-                        <span className="block text-[#92908A] mb-1">Deliverables</span>
-                        <span className="text-[#171717]">{project.services.join(' · ')}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Custom Layout Composition Blocks */}
-        {project.layout && project.layout.length > 0 ? (
-          <ProjectLayoutRenderer blocks={project.layout} />
-        ) : project.coverImageUrl ? (
-          <div className="max-w-[1380px] mx-auto px-6 md:px-12 py-12 md:py-16">
-            {(() => {
-              const coverAsset = project.coverMediaId
-                ? media.find((m) => m.id === project.coverMediaId)
-                : undefined;
-              return (
-                <EditorialImage
-                  src={project.coverImageUrl}
-                  alt={project.title}
-                  mimeType={coverAsset?.mimeType}
-                  driveFileId={coverAsset?.driveFileId}
-                  aspectRatio={project.coverAspectRatio || '3:2'}
-                  videoInteractive
-                />
-              );
-            })()}
-          </div>
-        ) : null}
-
-        {/* Previous / Next Navigation */}
-        {projects.length > 1 && (
-          <nav
-            className="border-t border-[#171717]/12 bg-[#ECE8DF]/40"
-            aria-label="Project Navigation"
-          >
-            <div className="max-w-[1380px] mx-auto px-6 md:px-12 py-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
-              {prevProject && (
-                <Link
-                  to={`/work/${prevProject.slug}`}
-                  className="group flex flex-col items-start"
-                >
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#6E6C66] group-hover:text-[#6B272B] mb-2">
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Previous</span>
-                  </span>
-                  <span className="font-serif-editorial text-2xl font-medium text-[#171717] group-hover:text-[#6B272B] transition-colors">
-                    {prevProject.title}
-                  </span>
-                </Link>
-              )}
-
-              {nextProject && (
-                <Link
-                  to={`/work/${nextProject.slug}`}
-                  className="group flex flex-col items-start sm:items-end sm:text-right"
-                >
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#6E6C66] group-hover:text-[#6B272B] mb-2">
-                    <span>Next</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="font-serif-editorial text-2xl font-medium text-[#171717] group-hover:text-[#6B272B] transition-colors">
-                    {nextProject.title}
-                  </span>
-                </Link>
-              )}
-            </div>
-          </nav>
-        )}
-
-        {/* Related Projects */}
-        {fallbackRelated.length > 0 && (
-          <section className="py-16 md:py-20 border-t border-[#171717]/12">
+        <main className="flex-1">
+          {/* Header */}
+          <header className="pt-10 md:pt-16 pb-12 md:pb-16 atelier-drafting-grid">
             <div className="max-w-[1380px] mx-auto px-6 md:px-12">
-              <p className="text-xs font-medium text-[#92908A] mb-8">Related Works</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-                {fallbackRelated.map((rel) => {
-                  const relAsset = rel.coverMediaId
-                    ? media.find((m) => m.id === rel.coverMediaId)
-                    : undefined;
-                  return (
-                    <Link key={rel.id} to={`/work/${rel.slug}`} className="group block">
-                      <EditorialImage
-                        src={rel.coverImageUrl || rel.media[0]?.originalUrl || ''}
-                        alt={rel.title}
-                        mimeType={relAsset?.mimeType || rel.media[0]?.mimeType}
-                        driveFileId={relAsset?.driveFileId || rel.media[0]?.driveFileId}
-                        aspectRatio="3:2"
-                        className="group-hover:scale-[1.02]"
-                        videoInteractive={false}
-                      />
-                      <div className="mt-3 flex items-center justify-between gap-4">
-                        <h3 className="font-serif-editorial text-2xl font-medium group-hover:text-[#6B272B] transition-colors">
-                          {rel.title}
-                        </h3>
-                        {rel.year && (
-                          <span className="font-mono-tabular text-xs text-[#92908A]">
-                            {rel.year}
+              <button
+                type="button"
+                onClick={() => navigate('/#work')}
+                className="inline-flex items-center gap-2 text-xs font-medium text-[#5C4E3E] hover:text-[#162336] transition-colors mb-10 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Archive</span>
+              </button>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+                <InkReveal className="lg:col-span-7">
+                  {metaParts.length > 0 && (
+                    <div className="font-mono-tabular text-[11px] uppercase tracking-[0.16em] text-[#556B84] mb-4">
+                      {metaParts.join(' · ')}
+                    </div>
+                  )}
+                  <h1 className="font-serif-editorial italic text-4xl md:text-6xl font-medium tracking-tight text-[#162336] text-balance">
+                    {project.title}
+                  </h1>
+                  <InkUnderlineFlourish className="mt-3 mb-5" />
+                  {project.subtitle && (
+                    <p className="text-base md:text-lg text-[#3E4856] max-w-xl leading-relaxed">
+                      {project.subtitle}
+                    </p>
+                  )}
+                </InkReveal>
+
+                <InkReveal delay={0.1} className="lg:col-span-5 space-y-6 pt-2">
+                  {project.description && (
+                    <div>
+                      <p className="font-mono-tabular text-[11px] uppercase tracking-[0.16em] text-[#556B84] mb-2">
+                        Overview
+                      </p>
+                      <p className="text-sm text-[#162336]/90 leading-relaxed">
+                        {project.description}
+                      </p>
+                    </div>
+                  )}
+
+                  {project.brief && (
+                    <div>
+                      <p className="font-mono-tabular text-[11px] uppercase tracking-[0.16em] text-[#556B84] mb-2">
+                        Brief
+                      </p>
+                      <p className="text-sm text-[#4B5360] leading-relaxed">{project.brief}</p>
+                    </div>
+                  )}
+
+                  {(project.client || project.services.length > 0) && (
+                    <div className="pt-4 border-t border-[#162336]/14 grid grid-cols-2 gap-6 text-xs">
+                      {project.client && (
+                        <div>
+                          <span className="block font-mono-tabular text-[10px] uppercase tracking-wider text-[#6C6255] mb-1">
+                            Client
                           </span>
-                        )}
-                      </div>
-                    </Link>
-                  );
-                })}
+                          <span className="font-medium text-[#162336]">{project.client}</span>
+                        </div>
+                      )}
+                      {project.services.length > 0 && (
+                        <div>
+                          <span className="block font-mono-tabular text-[10px] uppercase tracking-wider text-[#6C6255] mb-1">
+                            Deliverables
+                          </span>
+                          <span className="text-[#162336]">{project.services.join(' · ')}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </InkReveal>
               </div>
             </div>
-          </section>
-        )}
-      </main>
+          </header>
 
-      <PublicFooter settings={settings} />
+          <InkSectionDivider variant="wash" />
+
+          {/* Custom Layout Composition Blocks */}
+          {project.layout && project.layout.length > 0 ? (
+            <ProjectLayoutRenderer blocks={project.layout} onOpenImage={openLightboxByUrl} />
+          ) : project.coverImageUrl ? (
+            <div className="max-w-[1380px] mx-auto px-6 md:px-12 py-12 md:py-16">
+              {(() => {
+                const coverAsset = project.coverMediaId
+                  ? media.find((m) => m.id === project.coverMediaId)
+                  : undefined;
+                return (
+                  <div className="atelier-polaroid p-3 md:p-4">
+                    <EditorialImage
+                      src={project.coverImageUrl}
+                      alt={project.title}
+                      mimeType={coverAsset?.mimeType}
+                      driveFileId={coverAsset?.driveFileId}
+                      aspectRatio={project.coverAspectRatio || '3:2'}
+                      preferredWidth={1400}
+                      variant="atelier"
+                      videoInteractive
+                      onExpand={() => openLightboxByUrl(project.coverImageUrl!)}
+                    />
+                  </div>
+                );
+              })()}
+            </div>
+          ) : null}
+
+          {/* Previous / Next Navigation */}
+          {projects.length > 1 && (
+            <>
+              <InkSectionDivider variant="arc" />
+              <nav aria-label="Project Navigation">
+                <div className="max-w-[1380px] mx-auto px-6 md:px-12 py-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
+                  {prevProject && (
+                    <Link
+                      to={`/work/${prevProject.slug}`}
+                      onClick={() => playPinTick()}
+                      className="group flex flex-col items-start"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[11px] uppercase tracking-wider text-[#556B84] group-hover:text-[#7E2A2B] mb-2">
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Previous</span>
+                      </span>
+                      <span className="font-serif-editorial italic text-2xl md:text-3xl font-medium text-[#162336] group-hover:text-[#243854] transition-colors">
+                        {prevProject.title}
+                      </span>
+                    </Link>
+                  )}
+
+                  {nextProject && (
+                    <Link
+                      to={`/work/${nextProject.slug}`}
+                      onClick={() => playPinTick()}
+                      className="group flex flex-col items-start sm:items-end sm:text-right"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[11px] uppercase tracking-wider text-[#556B84] group-hover:text-[#7E2A2B] mb-2">
+                        <span>Next</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="font-serif-editorial italic text-2xl md:text-3xl font-medium text-[#162336] group-hover:text-[#243854] transition-colors">
+                        {nextProject.title}
+                      </span>
+                    </Link>
+                  )}
+                </div>
+              </nav>
+            </>
+          )}
+
+          {/* Related Projects */}
+          {fallbackRelated.length > 0 && (
+            <section className="py-16 md:py-20 border-t border-[#162336]/12">
+              <div className="max-w-[1380px] mx-auto px-6 md:px-12">
+                <p className="font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#556B84] mb-10">
+                  Related Works
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
+                  {fallbackRelated.map((rel, idx) => {
+                    const relAsset = rel.coverMediaId
+                      ? media.find((m) => m.id === rel.coverMediaId)
+                      : undefined;
+                    return (
+                      <Link
+                        key={rel.id}
+                        to={`/work/${rel.slug}`}
+                        className={`group block atelier-polaroid p-3 pb-5 transition-transform duration-300 hover:rotate-0 hover:-translate-y-1 ${
+                          idx % 2 === 0 ? '-rotate-[1deg]' : 'rotate-[1deg]'
+                        }`}
+                      >
+                        <EditorialImage
+                          src={rel.coverImageUrl || rel.media[0]?.originalUrl || ''}
+                          alt={rel.title}
+                          mimeType={relAsset?.mimeType || rel.media[0]?.mimeType}
+                          driveFileId={relAsset?.driveFileId || rel.media[0]?.driveFileId}
+                          aspectRatio="3:2"
+                          preferredWidth={640}
+                          variant="atelier"
+                          className="group-hover:scale-[1.02]"
+                          videoInteractive={false}
+                        />
+                        <div className="mt-3 px-1 flex items-center justify-between gap-4">
+                          <h3 className="font-serif-editorial text-2xl font-medium text-[#162336] group-hover:text-[#243854] transition-colors">
+                            {rel.title}
+                          </h3>
+                          {rel.year && (
+                            <span className="font-mono-tabular text-xs text-[#556B84]">
+                              {rel.year}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
+        </main>
+
+        <PublicFooter settings={settings} />
+      </div>
+
+      <ImageLightbox
+        slides={lightboxSlides}
+        activeIndex={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onChangeIndex={setLightboxIndex}
+      />
     </div>
   );
 };
+
