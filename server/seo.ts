@@ -41,9 +41,11 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
-const CACHE_TTL_MS = 15 * 1000;
+const CACHE_TTL_MS = 60 * 1000;
 let settingsCache: CacheEntry<PublicSeoSettings | null> | null = null;
 let projectsCache: CacheEntry<PublicProjectSummary[]> | null = null;
+let settingsInflight: Promise<PublicSeoSettings | null> | null = null;
+let projectsInflight: Promise<PublicProjectSummary[]> | null = null;
 
 function readAppletConfig(): { projectId: string; firestoreDatabaseId: string } {
   let projectId = process.env.VITE_FIREBASE_PROJECT_ID || '';
@@ -166,116 +168,134 @@ export async function fetchPublicSeoSettings(): Promise<PublicSeoSettings | null
   if (settingsCache && settingsCache.expiresAt > Date.now()) {
     return settingsCache.value;
   }
+  if (settingsInflight) {
+    return settingsInflight;
+  }
 
   const { projectId, firestoreDatabaseId } = readAppletConfig();
   if (!projectId) return null;
 
-  try {
-    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-      projectId
-    )}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/siteSettings/main`;
+  settingsInflight = (async () => {
+    try {
+      const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+        projectId
+      )}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/siteSettings/main`;
 
-    const res = await fetch(endpoint, { signal: AbortSignal.timeout(4000) });
-    if (!res.ok) {
-      settingsCache = { value: null, expiresAt: Date.now() + 15 * 1000 };
-      return null;
+      const res = await fetch(endpoint, { signal: AbortSignal.timeout(4000) });
+      if (!res.ok) {
+        settingsCache = { value: null, expiresAt: Date.now() + 30 * 1000 };
+        return null;
+      }
+
+      const doc = (await res.json()) as { fields?: Record<string, Record<string, unknown>> };
+      const fields = doc.fields || {};
+      const parsed: PublicSeoSettings = {
+        designerName: getStringField(fields, 'designerName'),
+        studioName: getStringField(fields, 'studioName'),
+        logoText: getStringField(fields, 'logoText'),
+        seoTitle: getStringField(fields, 'seoTitle'),
+        seoDescription: getStringField(fields, 'seoDescription'),
+        ogImageUrl: getStringField(fields, 'ogImageUrl'),
+        seoKeywords: getStringField(fields, 'seoKeywords'),
+        canonicalUrl: getStringField(fields, 'canonicalUrl'),
+        faviconUrl: getStringField(fields, 'faviconUrl'),
+        twitterHandle: getStringField(fields, 'twitterHandle'),
+        seoLocale: getStringField(fields, 'seoLocale') || 'en_US',
+        allowIndexing: getBoolField(fields, 'allowIndexing', true),
+        email: getStringField(fields, 'email'),
+        phone: getStringField(fields, 'phone'),
+        footerNote: getStringField(fields, 'footerNote'),
+        instagramUrl: getStringField(fields, 'instagramUrl'),
+        behanceUrl: getStringField(fields, 'behanceUrl'),
+        linkedinUrl: getStringField(fields, 'linkedinUrl'),
+      };
+      settingsCache = { value: parsed, expiresAt: Date.now() + CACHE_TTL_MS };
+      return parsed;
+    } catch {
+      return settingsCache?.value || null;
+    } finally {
+      settingsInflight = null;
     }
+  })();
 
-    const doc = (await res.json()) as { fields?: Record<string, Record<string, unknown>> };
-    const fields = doc.fields || {};
-    const parsed: PublicSeoSettings = {
-      designerName: getStringField(fields, 'designerName'),
-      studioName: getStringField(fields, 'studioName'),
-      logoText: getStringField(fields, 'logoText'),
-      seoTitle: getStringField(fields, 'seoTitle'),
-      seoDescription: getStringField(fields, 'seoDescription'),
-      ogImageUrl: getStringField(fields, 'ogImageUrl'),
-      seoKeywords: getStringField(fields, 'seoKeywords'),
-      canonicalUrl: getStringField(fields, 'canonicalUrl'),
-      faviconUrl: getStringField(fields, 'faviconUrl'),
-      twitterHandle: getStringField(fields, 'twitterHandle'),
-      seoLocale: getStringField(fields, 'seoLocale') || 'en_US',
-      allowIndexing: getBoolField(fields, 'allowIndexing', true),
-      email: getStringField(fields, 'email'),
-      phone: getStringField(fields, 'phone'),
-      footerNote: getStringField(fields, 'footerNote'),
-      instagramUrl: getStringField(fields, 'instagramUrl'),
-      behanceUrl: getStringField(fields, 'behanceUrl'),
-      linkedinUrl: getStringField(fields, 'linkedinUrl'),
-    };
-    settingsCache = { value: parsed, expiresAt: Date.now() + CACHE_TTL_MS };
-    return parsed;
-  } catch {
-    return settingsCache?.value || null;
-  }
+  return settingsInflight;
 }
 
 export async function fetchPublishedProjectsForSeo(): Promise<PublicProjectSummary[]> {
   if (projectsCache && projectsCache.expiresAt > Date.now()) {
     return projectsCache.value;
   }
+  if (projectsInflight) {
+    return projectsInflight;
+  }
 
   const { projectId, firestoreDatabaseId } = readAppletConfig();
   if (!projectId) return [];
 
-  try {
-    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-      projectId
-    )}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents:runQuery`;
+  projectsInflight = (async () => {
+    try {
+      const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+        projectId
+      )}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents:runQuery`;
 
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        structuredQuery: {
-          from: [{ collectionId: 'projects' }],
-          where: {
-            fieldFilter: {
-              field: { fieldPath: 'published' },
-              op: 'EQUAL',
-              value: { booleanValue: true },
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: 'projects' }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: 'published' },
+                op: 'EQUAL',
+                value: { booleanValue: true },
+              },
             },
+            limit: 100,
           },
-          limit: 100,
-        },
-      }),
-      signal: AbortSignal.timeout(4000),
-    });
-
-    if (!res.ok) {
-      projectsCache = { value: [], expiresAt: Date.now() + 15 * 1000 };
-      return [];
-    }
-
-    const rows = (await res.json()) as {
-      document?: { fields?: Record<string, Record<string, unknown>>; updateTime?: string };
-    }[];
-
-    const items: PublicProjectSummary[] = [];
-    for (const row of rows) {
-      const doc = row.document;
-      if (!doc?.fields) continue;
-      const slug = getStringField(doc.fields, 'slug');
-      if (!slug) continue;
-      items.push({
-        slug,
-        title: getStringField(doc.fields, 'title'),
-        subtitle: getStringField(doc.fields, 'subtitle'),
-        description: getStringField(doc.fields, 'description'),
-        coverImageUrl: getStringField(doc.fields, 'coverImageUrl'),
-        year: getStringField(doc.fields, 'year'),
-        client: getStringField(doc.fields, 'client'),
-        services: getStringArrayField(doc.fields, 'services'),
-        published: getBoolField(doc.fields, 'published', true),
-        updatedAt: typeof doc.updateTime === 'string' ? doc.updateTime : '',
+        }),
+        signal: AbortSignal.timeout(4000),
       });
-    }
 
-    projectsCache = { value: items, expiresAt: Date.now() + CACHE_TTL_MS };
-    return items;
-  } catch {
-    return projectsCache?.value || [];
-  }
+      if (!res.ok) {
+        projectsCache = { value: [], expiresAt: Date.now() + 30 * 1000 };
+        return [];
+      }
+
+      const rows = (await res.json()) as {
+        document?: { fields?: Record<string, Record<string, unknown>>; updateTime?: string };
+      }[];
+
+      const items: PublicProjectSummary[] = [];
+      for (const row of rows) {
+        const doc = row.document;
+        if (!doc?.fields) continue;
+        const slug = getStringField(doc.fields, 'slug');
+        if (!slug) continue;
+        items.push({
+          slug,
+          title: getStringField(doc.fields, 'title'),
+          subtitle: getStringField(doc.fields, 'subtitle'),
+          description: getStringField(doc.fields, 'description'),
+          coverImageUrl: getStringField(doc.fields, 'coverImageUrl'),
+          year: getStringField(doc.fields, 'year'),
+          client: getStringField(doc.fields, 'client'),
+          services: getStringArrayField(doc.fields, 'services'),
+          published: getBoolField(doc.fields, 'published', true),
+          updatedAt: typeof doc.updateTime === 'string' ? doc.updateTime : '',
+        });
+      }
+
+      projectsCache = { value: items, expiresAt: Date.now() + CACHE_TTL_MS };
+      return items;
+    } catch {
+      return projectsCache?.value || [];
+    } finally {
+      projectsInflight = null;
+    }
+  })();
+
+  return projectsInflight;
 }
 
 export async function buildRobotsTxt(req: Request): Promise<string> {

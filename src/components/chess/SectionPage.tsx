@@ -14,7 +14,7 @@ import {
   Play,
 } from 'lucide-react';
 import { PIECE_BY_SECTION, type ChessSectionId } from './chessTypes';
-import { EditorialImage } from '../EditorialImage';
+import { EditorialImage, optimizeMediaUrl } from '../EditorialImage';
 import { isVideoMedia } from '../../services/driveService';
 import type { PublicPortfolioBundle } from '../../services/portfolioService';
 import type { MediaAsset, Project } from '../../types/portfolio';
@@ -717,11 +717,13 @@ export const SectionPage: React.FC<SectionPageProps> = ({
                         }`}
                       >
                         {/* Subtle preview image reveal on desktop hover */}
-                        {row.previewUrl && (
+                        {row.previewUrl && !isVideoMedia(row.previewMime, row.previewUrl) && (
                           <div className="pointer-events-none hidden lg:block absolute right-0 top-1 bottom-1 w-64 overflow-hidden rounded-lg opacity-0 group-hover:opacity-25 transition-opacity duration-300">
                             <img
-                              src={row.previewUrl}
+                              src={optimizeMediaUrl(row.previewUrl, 640)}
                               alt=""
+                              loading="lazy"
+                              decoding="async"
                               referrerPolicy="no-referrer"
                               className="w-full h-full object-cover"
                             />

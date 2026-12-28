@@ -50,7 +50,9 @@ function setMetaTag(attr: 'name' | 'property', key: string, content: string): vo
     el.setAttribute(attr, key);
     document.head.appendChild(el);
   }
-  el.setAttribute('content', content);
+  if (el.getAttribute('content') !== content) {
+    el.setAttribute('content', content);
+  }
 }
 
 function setLinkTag(rel: string, href: string, type?: string): void {
@@ -67,11 +69,13 @@ function setLinkTag(rel: string, href: string, type?: string): void {
     document.head.appendChild(el);
   }
   if (type) {
-    el.setAttribute('type', type);
-  } else {
+    if (el.getAttribute('type') !== type) el.setAttribute('type', type);
+  } else if (el.hasAttribute('type')) {
     el.removeAttribute('type');
   }
-  el.setAttribute('href', href);
+  if (el.getAttribute('href') !== href) {
+    el.setAttribute('href', href);
+  }
 }
 
 function setJsonLd(schema: Record<string, unknown> | null): void {
@@ -81,13 +85,18 @@ function setJsonLd(schema: Record<string, unknown> | null): void {
     if (script) script.remove();
     return;
   }
+  const serialized = JSON.stringify(schema);
   if (!script) {
     script = document.createElement('script');
     script.id = JSON_LD_SCRIPT_ID;
     script.type = 'application/ld+json';
+    script.textContent = serialized;
     document.head.appendChild(script);
+    return;
   }
-  script.textContent = JSON.stringify(schema);
+  if (script.textContent !== serialized) {
+    script.textContent = serialized;
+  }
 }
 
 function normalizeTwitterHandle(handle?: string): string {
