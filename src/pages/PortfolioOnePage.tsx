@@ -244,14 +244,19 @@ export const PortfolioOnePage: React.FC = () => {
             : { opacity: 1 }
         }
         transition={{
-          duration: isPortalActive ? 0.5 : 0.48,
+          duration: isPortalActive ? 0.48 : 0.44,
           ease: [0.22, 1, 0.36, 1],
         }}
         className="w-full h-full"
+        style={{
+          visibility: activePage ? 'hidden' : 'visible',
+          pointerEvents: isPortalActive ? 'none' : 'auto',
+        }}
       >
         <ChessBoard3D
           activeSection={zoomSection}
           focusedPieceId={focusedPieceId}
+          paused={Boolean(activePage)}
           onFocusPiece={handleFocusPiece}
           onSelectPiece={handleSelectPiece}
           onHoveredLabelChange={handleHoveredLabelChange}

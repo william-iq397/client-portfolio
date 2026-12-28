@@ -210,23 +210,33 @@ export const SectionPage: React.FC<SectionPageProps> = ({
         <motion.div
           key={`page-${section}`}
           ref={scrollContainerRef}
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 20 }}
-          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-40 w-screen min-h-screen overflow-y-auto chess-scroll bg-[#090a0f] text-[#F1F3F5]"
+          exit={{ opacity: 0, y: 14 }}
+          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-40 w-screen min-h-screen overflow-y-auto overscroll-contain chess-scroll bg-[#090a0f] text-[#F1F3F5]"
           style={{
-            backgroundImage: `radial-gradient(ellipse 75% 50% at 50% -6%, ${piece.accentSoft.replace('0.28', '0.16').replace('0.26', '0.12')} 0%, rgba(9, 10, 15, 0) 70%)`,
+            scrollBehavior: 'auto',
+            WebkitOverflowScrolling: 'touch',
           }}
           role="dialog"
           aria-modal="true"
           aria-label={`${piece.index} / ${piece.label}`}
         >
-          {/* Minimal fixed top-left ← BACK TO BOARD */}
+          {/* Static ambient radial glow layer decoupled from scrolling to prevent repaints */}
+          <div
+            className="pointer-events-none fixed inset-0 -z-10"
+            style={{
+              backgroundImage: `radial-gradient(ellipse 75% 48% at 50% -6%, ${piece.accentSoft.replace('0.28', '0.15').replace('0.26', '0.11')} 0%, rgba(9, 10, 15, 0) 70%)`,
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Minimal fixed top-left ← BACK TO BOARD (solid fill — avoids per-frame backdrop blur cost) */}
           <button
             type="button"
             onClick={onClose}
-            className="fixed top-6 left-6 sm:top-8 sm:left-10 z-50 inline-flex items-center gap-2.5 font-mono-tabular text-[11px] tracking-[0.22em] uppercase text-white/70 hover:text-white transition-colors cursor-pointer bg-[#090a0f]/70 backdrop-blur-md px-3.5 py-2 border border-white/10"
+            className="fixed top-6 left-6 sm:top-8 sm:left-10 z-50 inline-flex items-center gap-2.5 font-mono-tabular text-[11px] tracking-[0.22em] uppercase text-white/75 hover:text-white transition-colors cursor-pointer bg-[#090a0f]/92 px-3.5 py-2 border border-white/14"
           >
             <ArrowLeft className="w-3.5 h-3.5" style={{ color: accent }} />
             <span>Back to Board</span>
@@ -515,15 +525,12 @@ export const SectionPage: React.FC<SectionPageProps> = ({
                           : 'md:col-span-12';
 
                         return (
-                          <motion.button
+                          <button
                             key={project.id}
                             type="button"
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true, amount: 0.1 }}
-                            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                             onClick={() => setSelectedProject(project)}
                             className={`group text-left space-y-4 cursor-pointer ${colSpan}`}
+                            style={{ contain: 'layout style paint' }}
                           >
                             <div className="overflow-hidden bg-[#12141b]">
                               <EditorialImage
@@ -540,7 +547,7 @@ export const SectionPage: React.FC<SectionPageProps> = ({
                                     ? '3:2'
                                     : '4:5'
                                 }
-                                preferredWidth={idx % 3 === 2 ? 1500 : 960}
+                                preferredWidth={idx % 3 === 2 ? 1280 : 840}
                                 variant="chess"
                                 videoInteractive={false}
                                 className="group-hover:scale-[1.025]"
@@ -562,7 +569,7 @@ export const SectionPage: React.FC<SectionPageProps> = ({
                                 {[catNames, project.client].filter(Boolean).join(' · ')}
                               </p>
                             )}
-                          </motion.button>
+                          </button>
                         );
                       })}
                     </div>

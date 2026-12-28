@@ -24,6 +24,8 @@ export interface HoveredLabelState {
 interface ChessBoard3DProps {
   activeSection: ChessSectionId | null;
   focusedPieceId: string | null;
+  /** Halts the R3F render loop while covered by a full-screen section page so scrolling is 100% GPU-free */
+  paused?: boolean;
   onFocusPiece: (piece: ChessPieceSpec | null) => void;
   onSelectPiece: (piece: ChessPieceSpec) => void;
   onHoveredLabelChange: (state: HoveredLabelState | null) => void;
@@ -635,18 +637,20 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = (props) => {
   return (
     <SceneErrorBoundary fallback={fallbackView}>
       <div
-        className="w-full h-full transition-[filter] duration-700"
+        className="w-full h-full"
         style={{
           cursor: props.focusedPieceId && !props.activeSection ? 'pointer' : 'default',
         }}
       >
         <Canvas
+          frameloop={props.paused ? 'never' : 'always'}
           shadows
           dpr={[1, 2]}
           camera={{ fov: 25, near: 0.1, far: 100, position: [12.8, 10.4, 12.8] }}
           gl={{
             antialias: true,
             alpha: true,
+            powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.08,
           }}
