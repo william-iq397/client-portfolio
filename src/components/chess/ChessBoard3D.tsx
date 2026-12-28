@@ -35,10 +35,88 @@ interface ChessBoard3DProps {
 }
 
 const BOARD_SURFACE_Y = 0;
-const IDLE_CAM_POS = new THREE.Vector3(13.6, 10.9, 13.6);
-const IDLE_TARGET = new THREE.Vector3(0, 0.34, 0);
-const ISO_RIGHT = new THREE.Vector3(1, 0, -1).normalize();
-const ISO_FORWARD_DIR = new THREE.Vector3(1, 0.80, 1).normalize();
+
+// Exact corners of the full 9.2x9.2 board + elevated piece crown/title headroom
+const BOARD_BOUNDS_CORNERS: ReadonlyArray<THREE.Vector3> = [
+  new THREE.Vector3(-4.65, -0.58, -4.65),
+  new THREE.Vector3(4.65, -0.58, -4.65),
+  new THREE.Vector3(-4.65, -0.58, 4.65),
+  new THREE.Vector3(4.65, -0.58, 4.65),
+  new THREE.Vector3(-4.65, 0.12, -4.65),
+  new THREE.Vector3(4.65, 0.12, -4.65),
+  new THREE.Vector3(-4.65, 0.12, 4.65),
+  new THREE.Vector3(4.65, 0.12, 4.65),
+  new THREE.Vector3(-3.6, 2.75, -3.6),
+  new THREE.Vector3(3.6, 2.75, -3.6),
+  new THREE.Vector3(-3.6, 2.75, 3.6),
+  new THREE.Vector3(3.6, 2.75, 3.6),
+];
+
+// Reusable module-scope math scratchpads (zero GC in render loop)
+const _dir = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _delta = new THREE.Vector3();
+const _worldUp = new THREE.Vector3(0, 1, 0);
+
+const CLASSIC_IDLE_CAM_POS = new THREE.Vector3(13.6, 10.9, 13.6);
+const CLASSIC_IDLE_TARGET = new THREE.Vector3(0, 0.34, 0);
+
+/**
+ * Computes responsive camera look angle & framing distance:
+ * - Portrait mobile (width < 640 or aspect < 0.68): rotates smoothly to a sleek ~24° studio angle
+ *   with lifted elevation + exact corner bounding projection so the square board fits completely.
+ * - Tablet & Desktop: preserves the classic 45° isometric diamond framing cleanly scaled by aspect.
+ */
+function computeResponsiveCameraPose(
+  width: number,
+  height: number,
+  fovDeg: number,
+  outPos: THREE.Vector3,
+  outTarget: THREE.Vector3
+) {
+  const aspect = width / Math.max(height, 1);
+  const isMobilePortrait = aspect < 0.68 || width < 640;
+
+  if (!isMobilePortrait) {
+    const aspectFit = aspect < 1.0 ? 1.46 : aspect < 1.28 ? 1.2 : 1.0;
+    outTarget.copy(CLASSIC_IDLE_TARGET);
+    outPos.copy(CLASSIC_IDLE_CAM_POS).multiplyScalar(aspectFit);
+    return;
+  }
+
+  const azimuth = THREE.MathUtils.degToRad(24);
+  const pitch = THREE.MathUtils.degToRad(44);
+  outTarget.set(0, 0.62, 0);
+
+  const cosPitch = Math.cos(pitch);
+  _dir
+    .set(Math.sin(azimuth) * cosPitch, Math.sin(pitch), Math.cos(azimuth) * cosPitch)
+    .normalize();
+  _right.crossVectors(_worldUp, _dir).normalize();
+  _up.crossVectors(_dir, _right).normalize();
+
+  const tanHalfFovY = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
+  const tanHalfFovX = tanHalfFovY * Math.max(aspect, 0.35);
+
+  const fillX = 0.91;
+  const fillY = 0.84;
+
+  let requiredDist = 20.5;
+  for (let i = 0; i < BOARD_BOUNDS_CORNERS.length; i++) {
+    _delta.subVectors(BOARD_BOUNDS_CORNERS[i], outTarget);
+    const rx = Math.abs(_delta.dot(_right));
+    const ry = Math.abs(_delta.dot(_up));
+    const rz = _delta.dot(_dir);
+
+    const distX = rz + rx / (tanHalfFovX * fillX);
+    const distY = rz + ry / (tanHalfFovY * fillY);
+    if (distX > requiredDist) requiredDist = distX;
+    if (distY > requiredDist) requiredDist = distY;
+  }
+
+  outPos.copy(outTarget).addScaledVector(_dir, requiredDist);
+}
 
 /** Subtle legal-move square glow tile directly flush on top of the stone board */
 const LegalMoveTile: React.FC<{
@@ -144,19 +222,18 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
   const isKnight = spec.kind === 'knight';
   const geoBundle = useMemo(() => buildPieceGeometries(spec.kind), [spec.kind]);
   const rimMat = useMemo(
-    () => createFresnelRimMaterial(spec.accent, isKnight ? 0.28 : 0.1),
+    () => createFresnelRimMaterial(spec.accent, isKnight ? 0.24 : 0.1),
     [spec.accent, isKnight]
   );
 
-  // Lifted satin obsidian-graphite ceramic so every curve & especially the Knight reads crisply
   const ceramicMat = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: isKnight ? '#2d3444' : '#1e232d',
-        roughness: isKnight ? 0.30 : 0.36,
-        metalness: isKnight ? 0.38 : 0.28,
-        clearcoat: isKnight ? 0.60 : 0.44,
-        clearcoatRoughness: isKnight ? 0.20 : 0.28,
+        color: isKnight ? '#282f3d' : '#1e232d',
+        roughness: isKnight ? 0.28 : 0.36,
+        metalness: isKnight ? 0.36 : 0.28,
+        clearcoat: isKnight ? 0.62 : 0.44,
+        clearcoatRoughness: isKnight ? 0.18 : 0.28,
         transparent: true,
         opacity: 1,
       }),
@@ -228,7 +305,7 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
       k
     );
 
-    const baseRim = isKnight ? 1.05 : 0.84;
+    const baseRim = isKnight ? 1.02 : 0.84;
     const targetRim = isActive
       ? 2.45 + breathe * 0.2
       : isHovered
@@ -280,7 +357,7 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
     }
 
     if (pointLightRef.current) {
-      const idleLight = isKnight ? 2.85 : 1.75;
+      const idleLight = isKnight ? 2.65 : 1.75;
       const targetLight = isActive
         ? 5.4
         : isHovered
@@ -340,7 +417,7 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
         ref={pointLightRef}
         position={[0, isKnight ? 0.85 : 0.46, 0]}
         color={spec.accent}
-        intensity={isKnight ? 2.8 : 1.8}
+        intensity={isKnight ? 2.65 : 1.8}
         distance={isKnight ? 4.2 : 3.6}
         decay={2}
       />
@@ -362,9 +439,9 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
           onClick();
         }}
       >
-        {/* Generous invisible hit cylinder for effortless mouse/touch selection */}
-        <mesh position={[0, 0.98, 0]} visible={false}>
-          <cylinderGeometry args={[0.56, 0.60, 2.25, 16]} />
+        {/* Generous invisible hit cylinder for effortless touch & mouse selection */}
+        <mesh position={[0, 1.02, 0]} visible={false}>
+          <cylinderGeometry args={[0.62, 0.66, 2.35, 16]} />
           <meshBasicMaterial />
         </mesh>
 
@@ -381,7 +458,7 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
           </React.Fragment>
         ))}
 
-        {/* Subtle sculpted accent highlights (Knight eyes / muzzle ridge) */}
+        {/* Subtle sculpted eye highlights */}
         {geoBundle.accentParts?.map((geo, i) => (
           <mesh key={`accent-${i}`} geometry={geo} material={accentDetailMat} />
         ))}
@@ -406,10 +483,13 @@ const SceneContent: React.FC<SceneContentProps> = ({
   onProjectLabels,
 }) => {
   const { camera, size, pointer } = useThree();
-  const desiredPos = useRef(IDLE_CAM_POS.clone());
-  const desiredTarget = useRef(IDLE_TARGET.clone());
-  const currentTarget = useRef(IDLE_TARGET.clone());
+  const baseIdlePos = useRef(new THREE.Vector3());
+  const baseIdleTarget = useRef(new THREE.Vector3());
+  const desiredPos = useRef(new THREE.Vector3());
+  const desiredTarget = useRef(new THREE.Vector3());
+  const currentTarget = useRef(new THREE.Vector3(0, 0.36, 0));
   const projVec = useRef(new THREE.Vector3());
+  const parallaxRight = useRef(new THREE.Vector3());
 
   const labelsBuf = useRef<ProjectedLabelsMap>({
     queen: { x: 0, y: 0, visible: false },
@@ -450,44 +530,72 @@ const SceneContent: React.FC<SceneContentProps> = ({
   );
 
   const prevActiveIdRef = useRef<string | null>(null);
+  const initializedRef = useRef(false);
 
+  // Immediately seat camera on first mount or size change to responsive bounding pose
   useEffect(() => {
-    camera.position.copy(IDLE_CAM_POS);
-    camera.lookAt(IDLE_TARGET);
-  }, [camera]);
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    const fov = (camera as THREE.PerspectiveCamera).fov || 25;
+    computeResponsiveCameraPose(
+      size.width,
+      size.height,
+      fov,
+      baseIdlePos.current,
+      baseIdleTarget.current
+    );
+    camera.position.copy(baseIdlePos.current);
+    currentTarget.current.copy(baseIdleTarget.current);
+    camera.lookAt(currentTarget.current);
+  }, [camera, size.width, size.height]);
 
   useFrame((_, delta) => {
     const k = 1 - Math.exp(-delta * (activePiece ? 6.4 : 5.5));
+    const fov = (camera as THREE.PerspectiveCamera).fov || 25;
     const aspect = size.width / Math.max(size.height, 1);
-    const aspectFit =
-      aspect < 0.72 ? 1.72 : aspect < 1.0 ? 1.46 : aspect < 1.28 ? 1.2 : 1.0;
+
+    computeResponsiveCameraPose(
+      size.width,
+      size.height,
+      fov,
+      baseIdlePos.current,
+      baseIdleTarget.current
+    );
 
     // Reset centered camera immediately when returning from a full-screen section page
     const curActiveId = activePiece ? activePiece.id : null;
     if (prevActiveIdRef.current && !curActiveId) {
-      currentTarget.current.copy(IDLE_TARGET);
-      camera.position.copy(IDLE_CAM_POS).multiplyScalar(aspectFit * 1.1);
+      currentTarget.current.copy(baseIdleTarget.current);
+      camera.position
+        .copy(baseIdlePos.current)
+        .sub(baseIdleTarget.current)
+        .multiplyScalar(1.08)
+        .add(baseIdleTarget.current);
       camera.lookAt(currentTarget.current);
     }
     prevActiveIdRef.current = curActiveId;
 
     if (activePiece) {
       desiredTarget.current.set(activePiece.worldX, 0.92, activePiece.worldZ);
-      desiredPos.current
-        .copy(desiredTarget.current)
-        .addScaledVector(ISO_FORWARD_DIR, 4.1);
+      _dir
+        .copy(baseIdlePos.current)
+        .sub(baseIdleTarget.current)
+        .normalize();
+      desiredPos.current.copy(desiredTarget.current).addScaledVector(_dir, 4.1);
     } else {
-      const pX = pointer.x * (aspect < 1 ? 0.16 : 0.36);
-      const pY = pointer.y * (aspect < 1 ? 0.1 : 0.2);
-      desiredTarget.current.set(
-        IDLE_TARGET.x + pX * 0.32,
-        IDLE_TARGET.y,
-        IDLE_TARGET.z - pX * 0.32
-      );
+      const pStrength = aspect < 1.0 ? 0.08 : 0.34;
+      const pX = pointer.x * pStrength;
+      const pY = pointer.y * (aspect < 1.0 ? 0.05 : 0.18);
+
+      _dir.copy(baseIdlePos.current).sub(baseIdleTarget.current).normalize();
+      parallaxRight.current.crossVectors(_worldUp, _dir).normalize();
+
+      desiredTarget.current
+        .copy(baseIdleTarget.current)
+        .addScaledVector(parallaxRight.current, pX * 0.42);
       desiredPos.current
-        .copy(IDLE_CAM_POS)
-        .multiplyScalar(aspectFit)
-        .addScaledVector(ISO_RIGHT, pX * 0.75);
+        .copy(baseIdlePos.current)
+        .addScaledVector(parallaxRight.current, pX * 0.78);
       desiredPos.current.y += pY * 0.4;
     }
 
@@ -511,17 +619,17 @@ const SceneContent: React.FC<SceneContentProps> = ({
         !hideAll &&
         projVec.current.z >= -1 &&
         projVec.current.z <= 1 &&
-        sx >= -40 &&
-        sx <= size.width + 40 &&
-        sy >= -40 &&
-        sy <= size.height + 40;
+        sx >= -60 &&
+        sx <= size.width + 60 &&
+        sy >= -60 &&
+        sy <= size.height + 60;
     }
     onProjectLabels(buf);
   });
 
   return (
     <>
-      {/* Studio environment reflections designed to sculpt obsidian ceramic & Knight broadside */}
+      {/* Studio environment reflections designed to sculpt obsidian ceramic & Knight anatomy */}
       <Environment resolution={256} frames={1} environmentIntensity={0.72}>
         <Lightformer
           form="rect"
@@ -549,7 +657,7 @@ const SceneContent: React.FC<SceneContentProps> = ({
         />
       </Environment>
 
-      {/* Balanced studio 3-point + cool hemisphere fill so the Knight reads crisply */}
+      {/* Balanced studio 3-point + cool hemisphere fill */}
       <hemisphereLight args={['#c8d6eb', '#1b202b', 0.62]} />
       <directionalLight
         position={[7, 14, 9]}
@@ -566,9 +674,7 @@ const SceneContent: React.FC<SceneContentProps> = ({
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
       />
-      {/* Gentle front-viewer fill catching the Knight broadside cheek & chest */}
       <directionalLight position={[10, 4.5, 11]} intensity={0.72} color="#dce8f8" />
-      {/* Cool rear rim separating crowns and battlements from the obsidian void */}
       <directionalLight position={[-9, 7, -8]} intensity={0.62} color="#8fa4c4" />
 
       {/* Thick matte obsidian isometric slab with engraved coordinates */}
@@ -688,7 +794,7 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = (props) => {
           frameloop={props.paused ? 'never' : 'always'}
           shadows
           dpr={[1, 2]}
-          camera={{ fov: 25, near: 0.1, far: 100, position: [13.6, 10.9, 13.6] }}
+          camera={{ fov: 25, near: 0.1, far: 140, position: [13.6, 10.9, 13.6] }}
           gl={{
             antialias: true,
             alpha: true,

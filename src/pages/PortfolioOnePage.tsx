@@ -29,6 +29,7 @@ import {
   ChessBoard3D,
   type ProjectedLabelsMap,
 } from '../components/chess/ChessBoard3D';
+import { LuxuryIntroBanner } from '../components/chess/LuxuryIntroBanner';
 import { SectionPage } from '../components/chess/SectionPage';
 
 const EMPTY_BUNDLE: PublicPortfolioBundle = {
@@ -54,6 +55,7 @@ export const PortfolioOnePage: React.FC = () => {
   const [zoomSection, setZoomSection] = useState<ChessSectionId | null>(null);
   const [activePage, setActivePage] = useState<ChessSectionId | null>(null);
   const [washAccent, setWashAccent] = useState<string | null>(null);
+  const [showIntro, setShowIntro] = useState<boolean>(true);
 
   const labelElsRef = useRef<Partial<Record<ChessPieceKind, HTMLButtonElement | null>>>({});
   const lastHoveredIdRef = useRef<string | null>(null);
@@ -61,7 +63,11 @@ export const PortfolioOnePage: React.FC = () => {
   const washTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const introTimer = window.setTimeout(() => {
+      setShowIntro(false);
+    }, 1500);
     return () => {
+      window.clearTimeout(introTimer);
       stopAmbientHum();
       if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
       if (washTimerRef.current) window.clearTimeout(washTimerRef.current);
@@ -289,8 +295,8 @@ export const PortfolioOnePage: React.FC = () => {
 
       {/* Subtle, clickable professional titles anchored directly above each chess piece */}
       <div
-        className={`fixed inset-0 z-20 pointer-events-none transition-opacity duration-300 ${
-          isPortalActive ? 'opacity-0' : 'opacity-100'
+        className={`fixed inset-0 z-20 pointer-events-none transition-opacity duration-500 ${
+          isPortalActive || showIntro ? 'opacity-0' : 'opacity-100'
         }`}
         aria-label="Portfolio sections"
       >
@@ -309,15 +315,15 @@ export const PortfolioOnePage: React.FC = () => {
               onFocus={() => !isPortalActive && handleFocusPiece(piece)}
               onBlur={() => !isPortalActive && handleFocusPiece(null)}
               onClick={() => handleSelectPiece(piece)}
-              className={`group fixed left-0 top-0 pointer-events-auto flex flex-col items-center gap-1.5 px-2.5 py-1.5 cursor-pointer whitespace-nowrap transition-opacity duration-200 focus-visible:outline-none ${
-                isDimmed ? 'opacity-35' : isFocused ? 'opacity-100' : 'opacity-82 hover:opacity-100'
+              className={`group fixed left-0 top-0 pointer-events-auto flex flex-col items-center gap-1 px-1.5 sm:px-2.5 py-1 cursor-pointer whitespace-nowrap transition-opacity duration-200 focus-visible:outline-none ${
+                isDimmed ? 'opacity-35' : isFocused ? 'opacity-100' : 'opacity-85 hover:opacity-100'
               }`}
               style={{
                 willChange: 'transform, opacity',
                 textShadow: '0 2px 12px rgba(0, 0, 0, 0.95)',
               }}
             >
-              <span className="font-sans-swiss text-[12px] sm:text-[13px] font-medium tracking-[0.015em] text-[#F2F0EB]">
+              <span className="font-sans-swiss text-[11px] sm:text-[13px] font-medium tracking-[0.015em] text-[#F2F0EB]">
                 {piece.label}
               </span>
               <span
@@ -380,6 +386,14 @@ export const PortfolioOnePage: React.FC = () => {
           onNavigateSection={handleNavigateSection}
         />
       </div>
+
+      {/* 1.5-second Luxury Identity Entrance Banner */}
+      <LuxuryIntroBanner
+        visible={showIntro}
+        siteSettings={bundle.siteSettings}
+        homepageContent={bundle.homepageContent}
+        onDismiss={() => setShowIntro(false)}
+      />
     </div>
   );
 };
