@@ -14,10 +14,10 @@ const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
 
-function AtelierLoader() {
+function ChessLoader() {
   return (
-    <div className="atelier-root min-h-screen flex items-center justify-center">
-      <div className="w-6 h-6 border-2 border-[#162336]/20 border-t-[#162336] rounded-full animate-spin" />
+    <div className="min-h-screen bg-[#050507] flex items-center justify-center">
+      <div className="w-6 h-6 border-2 border-white/15 border-t-white/80 rounded-full animate-spin" />
     </div>
   );
 }
@@ -40,7 +40,7 @@ export default function App() {
             <Route
               path="/work/:slug"
               element={
-                <Suspense fallback={<AtelierLoader />}>
+                <Suspense fallback={<ChessLoader />}>
                   <ProjectDetailPage />
                 </Suspense>
               }
@@ -56,7 +56,7 @@ export default function App() {
             <Route
               path="*"
               element={
-                <Suspense fallback={<AtelierLoader />}>
+                <Suspense fallback={<ChessLoader />}>
                   <NotFoundPage />
                 </Suspense>
               }

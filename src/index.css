@@ -47,6 +47,66 @@
 }
 
 /* =====================================================================
+   THE NEXT MOVE — Scoped Luxury 3D Chess Portfolio Theme
+   Admin dashboard (/admin) remains light Arabic RTL outside .chess-root.
+   ===================================================================== */
+.chess-root {
+  --chess-bg: #050507;
+  --chess-surface: #0e1015;
+  --chess-elevated: #1a1c22;
+  --chess-stone-light: #252830;
+  --chess-ivory: #f1f3f5;
+  --chess-muted: #9aa0ab;
+  --chess-hairline: rgba(255, 255, 255, 0.1);
+  background-color: var(--chess-bg);
+  color: var(--chess-ivory);
+  overflow-x: clip;
+}
+
+.chess-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.chess-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.chess-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chess-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.chess-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+@keyframes chess-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.chess-skeleton {
+  background: linear-gradient(
+    110deg,
+    #12161B 25%,
+    #1D2228 45%,
+    #12161B 65%
+  );
+  background-size: 200% 100%;
+  animation: chess-shimmer 1.8s ease-in-out infinite;
+}
+
+/* =====================================================================
    LIVING INK STUDIO — Scoped Public Atelier Theme
    Admin dashboard (/admin) sits outside .atelier-root and stays intact.
    ===================================================================== */

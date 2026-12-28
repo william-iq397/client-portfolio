@@ -1,7 +1,7 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import type { LayoutBlock, LayoutImageItem, SpacingScale } from '../types/portfolio';
 import { EditorialImage } from './EditorialImage';
-import { InkReveal } from './atelier/AtelierPrimitives';
 
 const SPACING_TOP_MAP: Record<SpacingScale, string> = {
   none: 'pt-0',
@@ -39,31 +39,32 @@ function renderImageItem(
       : 'w-full max-w-5xl';
 
   return (
-    <InkReveal
+    <motion.div
       key={`${item.imageId}-${idx}`}
-      delay={Math.min(idx * 0.06, 0.2)}
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.5, delay: Math.min(idx * 0.05, 0.18), ease: [0.22, 1, 0.36, 1] }}
       className={`${widthClass} ${alignClass}`}
     >
-      <div className="atelier-polaroid p-2.5 md:p-3.5">
-        <EditorialImage
-          src={item.url}
-          alt={item.alt}
-          mimeType={item.mimeType}
-          driveFileId={item.driveFileId}
-          aspectRatio={item.aspectRatio}
-          customWidth={item.widthMode === 'custom' ? item.customWidth : undefined}
-          customHeight={item.customHeight || undefined}
-          objectFit={item.objectFit}
-          focalPoint={item.focalPoint}
-          cropSettings={item.cropSettings}
-          caption={item.caption}
-          preferredWidth={preferredWidth}
-          variant="atelier"
-          videoInteractive
-          onExpand={onOpenImage ? () => onOpenImage(item.url) : undefined}
-        />
-      </div>
-    </InkReveal>
+      <EditorialImage
+        src={item.url}
+        alt={item.alt}
+        mimeType={item.mimeType}
+        driveFileId={item.driveFileId}
+        aspectRatio={item.aspectRatio}
+        customWidth={item.widthMode === 'custom' ? item.customWidth : undefined}
+        customHeight={item.customHeight || undefined}
+        objectFit={item.objectFit}
+        focalPoint={item.focalPoint}
+        cropSettings={item.cropSettings}
+        caption={item.caption}
+        preferredWidth={preferredWidth}
+        variant="light"
+        videoInteractive
+        onExpand={onOpenImage ? () => onOpenImage(item.url) : undefined}
+      />
+    </motion.div>
   );
 }
 
@@ -83,29 +84,12 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
       {blocks.map((block) => {
         const pt = SPACING_TOP_MAP[block.spacingTop || 'standard'];
         const pb = SPACING_BOTTOM_MAP[block.spacingBottom || 'standard'];
-        const rawBg = (block.background || '').trim();
-        const lower = rawBg.toLowerCase();
-        const bg =
-          !rawBg || lower === '#f5f3ee' || lower === '#ece8df' || lower === '#ffffff'
-            ? '#F3EBDD'
-            : rawBg;
-        const isDarkBg =
-          lower === '#171717' ||
-          lower === '#6b272b' ||
-          lower === '#000000' ||
-          lower === '#162336';
 
         return (
-          <section
-            key={block.id}
-            style={{ backgroundColor: bg }}
-            className={`${pt} ${pb} transition-colors`}
-          >
-            <div className="max-w-[1380px] mx-auto px-6 md:px-12">
+          <section key={block.id} className={`${pt} ${pb} bg-[#F6F5F2]`}>
+            <div className="max-w-[1160px] mx-auto px-6 sm:px-10 md:px-14">
               {block.layoutType === 'full-width' && block.images[0] && (
-                <div className={block.images[0].widthMode === 'full' ? '-mx-2 md:-mx-6' : ''}>
-                  {renderImageItem(block.images[0], 0, 1400, false, onOpenImage)}
-                </div>
+                <div>{renderImageItem(block.images[0], 0, 1400, false, onOpenImage)}</div>
               )}
 
               {block.layoutType === 'two-up' && (
@@ -141,30 +125,26 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
 
               {block.layoutType === 'text-alongside' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-                  <InkReveal
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45 }}
                     className={`lg:col-span-5 ${
                       block.textPosition === 'right' ? 'lg:order-2' : 'lg:order-1'
                     }`}
                   >
                     {block.textHeading && (
-                      <h3
-                        className={`font-serif-editorial text-2xl md:text-3xl font-medium tracking-tight mb-4 text-balance ${
-                          isDarkBg ? 'text-[#FBF6EC]' : 'text-[#162336]'
-                        }`}
-                      >
+                      <h3 className="font-serif-editorial text-2xl md:text-3xl font-light tracking-tight mb-4 text-[#111111] text-balance">
                         {block.textHeading}
                       </h3>
                     )}
                     {block.textBody && (
-                      <p
-                        className={`text-sm md:text-base leading-relaxed max-w-prose ${
-                          isDarkBg ? 'text-[#FBF6EC]/80' : 'text-[#4B5360]'
-                        }`}
-                      >
+                      <p className="text-sm md:text-base leading-[1.8] text-[#111111]/68 max-w-prose">
                         {block.textBody}
                       </p>
                     )}
-                  </InkReveal>
+                  </motion.div>
                   <div
                     className={`lg:col-span-7 ${
                       block.textPosition === 'right' ? 'lg:order-1' : 'lg:order-2'
@@ -197,4 +177,3 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
     </div>
   );
 };
-

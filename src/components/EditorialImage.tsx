@@ -23,7 +23,7 @@ interface EditorialImageProps {
   /** Desired image width in px for Drive proxy resizing (defaults to 1200). */
   preferredWidth?: number;
   /** Visual placeholder theme; defaults to 'light' so admin previews remain intact. */
-  variant?: 'light' | 'atelier';
+  variant?: 'light' | 'atelier' | 'chess';
   /** Optional click handler to expand image in lightbox. */
   onExpand?: () => void;
 }
@@ -153,13 +153,14 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
   };
 
   const isAtelier = variant === 'atelier';
+  const isChess = variant === 'chess';
   const showDeferredVideoButton = isVideo && constrained && !videoActivated;
 
   return (
     <figure className={`group ${containerClassName}`}>
       <div
         className={`relative w-full overflow-hidden ${
-          isAtelier ? 'bg-[#EAE0CD]' : 'bg-[#ECE8DF]'
+          isChess ? 'bg-[#12161B]' : isAtelier ? 'bg-[#EAE0CD]' : 'bg-[#ECE8DF]'
         }`}
         style={wrapperStyle}
       >
@@ -167,7 +168,11 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
         {!failed && !isVideo && !loaded && (
           <div
             className={`absolute inset-0 pointer-events-none ${
-              isAtelier ? 'atelier-skeleton' : 'bg-[#ECE8DF] animate-pulse'
+              isChess
+                ? 'chess-skeleton'
+                : isAtelier
+                ? 'atelier-skeleton'
+                : 'bg-[#ECE8DF] animate-pulse'
             }`}
             aria-hidden="true"
           />
@@ -179,10 +184,18 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
               <button
                 type="button"
                 onClick={() => setVideoActivated(true)}
-                className="w-full h-full min-h-[200px] flex flex-col items-center justify-center gap-3 bg-[#162336] text-[#F3EBDD] cursor-pointer"
+                className={`w-full h-full min-h-[200px] flex flex-col items-center justify-center gap-3 cursor-pointer ${
+                  isChess
+                    ? 'bg-[#0C0F13] text-[#E8E3D9]'
+                    : 'bg-[#162336] text-[#F3EBDD]'
+                }`}
                 aria-label={`Play video: ${alt}`}
               >
-                <span className="w-12 h-12 rounded-full border border-[#F3EBDD]/45 flex items-center justify-center">
+                <span
+                  className={`w-12 h-12 rounded-full border flex items-center justify-center ${
+                    isChess ? 'border-[#F4F2ED]/60 text-[#F4F2ED]' : 'border-[#F3EBDD]/45'
+                  }`}
+                >
                   <Play className="w-5 h-5 ml-0.5" />
                 </span>
                 <span className="text-xs tracking-wide opacity-80">Tap to play video</span>
@@ -192,7 +205,9 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
                 src={`https://drive.google.com/file/d/${resolvedDriveId}/preview`}
                 title={alt || 'Portfolio video'}
                 allow="autoplay; fullscreen"
-                className="w-full h-full min-h-[240px] border-0 bg-[#162336]"
+                className={`w-full h-full min-h-[240px] border-0 ${
+                  isChess ? 'bg-[#080A0C]' : 'bg-[#162336]'
+                }`}
               />
             ) : (
               <video
@@ -206,7 +221,7 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
                 preload="metadata"
                 onError={handleVideoError}
                 style={mediaStyle}
-                className={`w-full h-full bg-[#162336] ${className}`}
+                className={`w-full h-full ${isChess ? 'bg-[#080A0C]' : 'bg-[#162336]'} ${className}`}
               />
             )
           ) : (
@@ -228,21 +243,31 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
         ) : (
           <div
             className={`w-full h-full min-h-[220px] flex flex-col items-center justify-center p-6 text-center ${
-              isAtelier
+              isChess
+                ? 'bg-gradient-to-br from-[#12161B] via-[#0E1115] to-[#171B1F] border border-[#E8E3D9]/10'
+                : isAtelier
                 ? 'bg-gradient-to-br from-[#EFE5D4] via-[#E6DAC4] to-[#D9CAB0] border border-[#162336]/12'
                 : 'bg-gradient-to-br from-[#ECE8DF] via-[#E3DED3] to-[#D9D3C5] border border-[#171717]/10'
             }`}
           >
             <span
               className={`font-mono-tabular text-[11px] uppercase tracking-widest mb-2 ${
-                isAtelier ? 'text-[#556B84]' : 'text-[#92908A]'
+                isChess
+                  ? 'text-[#F4F2ED]'
+                  : isAtelier
+                  ? 'text-[#556B84]'
+                  : 'text-[#92908A]'
               }`}
             >
               {isVideo ? 'Video Unavailable' : 'Artwork Unavailable'}
             </span>
             <p
               className={`font-serif-editorial text-lg max-w-xs text-balance ${
-                isAtelier ? 'text-[#162336]/80' : 'text-[#171717]/80'
+                isChess
+                  ? 'text-[#E8E3D9]/80'
+                  : isAtelier
+                  ? 'text-[#162336]/80'
+                  : 'text-[#171717]/80'
               }`}
             >
               {alt || 'Portfolio media reference'}
@@ -259,7 +284,11 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
               onExpand();
             }}
             aria-label={`Inspect ${alt}`}
-            className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-[#162336]/75 text-[#F3EBDD] flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+            className={`absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer ${
+              isChess
+                ? 'bg-[#0A0A0A]/85 border border-[#F4F2ED]/55 text-[#F4F2ED] hover:bg-[#F4F2ED] hover:text-[#0A0A0A]'
+                : 'rounded-full bg-[#162336]/75 text-[#F3EBDD]'
+            }`}
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
@@ -268,7 +297,11 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
       {caption && (
         <figcaption
           className={`mt-2.5 text-xs leading-relaxed ${
-            isAtelier ? 'text-[#5C4E3E]' : 'text-[#6E6C66]'
+            isChess
+              ? 'text-[#9D968A]'
+              : isAtelier
+              ? 'text-[#5C4E3E]'
+              : 'text-[#6E6C66]'
           }`}
         >
           {caption}
