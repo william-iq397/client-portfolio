@@ -9,10 +9,11 @@ import {
   getCachedPublicPortfolio,
   type PublicPortfolioBundle,
 } from '../services/portfolioService';
-import { applySiteSeo } from '../lib/seo';
+import { applySectionSeo, applySiteSeo } from '../lib/seo';
 import {
   CHESS_PIECES,
   PIECE_BY_SECTION,
+  type ChessPieceKind,
   type ChessPieceSpec,
   type ChessSectionId,
 } from '../components/chess/chessTypes';
@@ -26,7 +27,7 @@ import {
 } from '../components/chess/chessAudio';
 import {
   ChessBoard3D,
-  type HoveredLabelState,
+  type ProjectedLabelsMap,
 } from '../components/chess/ChessBoard3D';
 import { SectionPage } from '../components/chess/SectionPage';
 
@@ -41,8 +42,8 @@ const EMPTY_BUNDLE: PublicPortfolioBundle = {
 };
 
 /**
- * Zero-clutter isometric 3D chessboard landing screen with Zoom-Through Portal
- * transitions into full-screen, color-coded obsidian editorial section pages.
+ * Full-viewport dark isometric 3D chessboard landing screen with subtle, clickable
+ * editorial titles floating cleanly above each piece and Zoom-Through Portal transitions.
  */
 export const PortfolioOnePage: React.FC = () => {
   const initialCache = useMemo(() => getCachedPublicPortfolio(), []);
@@ -50,14 +51,11 @@ export const PortfolioOnePage: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isChessSoundEnabled());
 
   const [focusedPieceId, setFocusedPieceId] = useState<string | null>(null);
-  // Controls 3D Zoom-Through camera target immediately on click
   const [zoomSection, setZoomSection] = useState<ChessSectionId | null>(null);
-  // Controls full-screen editorial page visibility after zoom-through
   const [activePage, setActivePage] = useState<ChessSectionId | null>(null);
-  // Brief atmospheric color wash blooming during Zoom-Through
   const [washAccent, setWashAccent] = useState<string | null>(null);
-  const [hoveredLabel, setHoveredLabel] = useState<HoveredLabelState | null>(null);
 
+  const labelElsRef = useRef<Partial<Record<ChessPieceKind, HTMLButtonElement | null>>>({});
   const lastHoveredIdRef = useRef<string | null>(null);
   const openTimerRef = useRef<number | null>(null);
   const washTimerRef = useRef<number | null>(null);
@@ -71,20 +69,53 @@ export const PortfolioOnePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (initialCache) {
+      applySiteSeo(
+        initialCache.siteSettings,
+        initialCache.homepageContent,
+        initialCache.aboutContent
+      );
+    }
     let mounted = true;
     fetchPublicPortfolio()
       .then((data) => {
         if (!mounted) return;
         setBundle(data);
-        applySiteSeo(data.siteSettings);
+        applySiteSeo(data.siteSettings, data.homepageContent, data.aboutContent);
       })
       .catch(() => {
-        // Keep existing cache or empty state cleanly
+        // Keep cached or empty bundle cleanly
       });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialCache]);
+
+  // Dynamically keep document title, meta description, and monogram favicon synced with the active section
+  useEffect(() => {
+    if (!activePage) {
+      applySiteSeo(bundle.siteSettings, bundle.homepageContent, bundle.aboutContent);
+      return;
+    }
+    const piece = PIECE_BY_SECTION[activePage];
+    const sectionDescription =
+      activePage === 'projects'
+        ? bundle.homepageContent.workTitle || bundle.siteSettings.seoDescription
+        : activePage === 'clients'
+        ? bundle.siteSettings.seoDescription || bundle.homepageContent.heroSubtitle
+        : activePage === 'bio'
+        ? bundle.aboutContent.headline || bundle.aboutContent.biography
+        : activePage === 'contact'
+        ? bundle.homepageContent.contactSubcopy || bundle.homepageContent.contactHeading || ''
+        : bundle.homepageContent.philosophyStatement || bundle.homepageContent.servicesHeading || '';
+
+    applySectionSeo(
+      piece.label,
+      sectionDescription,
+      piece.accent,
+      bundle.siteSettings
+    );
+  }, [activePage, bundle.siteSettings, bundle.homepageContent, bundle.aboutContent]);
 
   const handleFocusPiece = useCallback((piece: ChessPieceSpec | null) => {
     const nextId = piece ? piece.id : null;
@@ -95,7 +126,6 @@ export const PortfolioOnePage: React.FC = () => {
     setFocusedPieceId(nextId);
   }, []);
 
-  // Zoom-Through Portal sequence (600ms camera plunge + expanding accent wash -> full page)
   const handleSelectPiece = useCallback(
     (piece: ChessPieceSpec) => {
       if (zoomSection || activePage) return;
@@ -103,7 +133,6 @@ export const PortfolioOnePage: React.FC = () => {
       if (washTimerRef.current) window.clearTimeout(washTimerRef.current);
 
       setFocusedPieceId(null);
-      setHoveredLabel(null);
       lastHoveredIdRef.current = null;
 
       setZoomSection(piece.section);
@@ -121,7 +150,6 @@ export const PortfolioOnePage: React.FC = () => {
     [zoomSection, activePage]
   );
 
-  // Switch between full-screen pages seamlessly (e.g. Services -> Contact)
   const handleNavigateSection = useCallback((nextSection: ChessSectionId) => {
     const spec = PIECE_BY_SECTION[nextSection];
     setZoomSection(nextSection);
@@ -131,7 +159,6 @@ export const PortfolioOnePage: React.FC = () => {
     washTimerRef.current = window.setTimeout(() => setWashAccent(null), 500);
   }, []);
 
-  // Smooth zoom back out to the centered chessboard
   const handleClosePage = useCallback(() => {
     if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
     setActivePage(null);
@@ -144,23 +171,24 @@ export const PortfolioOnePage: React.FC = () => {
     setSoundEnabled((prev) => setChessSoundEnabled(!prev));
   }, []);
 
-  const handleHoveredLabelChange = useCallback((next: HoveredLabelState | null) => {
-    setHoveredLabel((prev) => {
-      if (!next && !prev) return prev;
-      if (
-        next &&
-        prev &&
-        next.piece.id === prev.piece.id &&
-        Math.abs(next.x - prev.x) < 1.5 &&
-        Math.abs(next.y - prev.y) < 1.5
-      ) {
-        return prev;
+  // Zero-rerender 60fps positioning for all 5 persistent piece titles
+  const handleProjectLabels = useCallback((labels: ProjectedLabelsMap) => {
+    for (let i = 0; i < CHESS_PIECES.length; i++) {
+      const piece = CHESS_PIECES[i];
+      const el = labelElsRef.current[piece.id];
+      if (!el) continue;
+      const pt = labels[piece.id];
+      if (!pt.visible) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+      } else {
+        el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        el.style.opacity = '';
+        el.style.pointerEvents = '';
       }
-      return next;
-    });
+    }
   }, []);
 
-  // Keyboard shortcuts: 1-5 jump directly, Arrow keys cycle focus, Enter opens, ESC returns
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -236,13 +264,9 @@ export const PortfolioOnePage: React.FC = () => {
           'radial-gradient(circle at 50% 48%, #12141a 0%, #0a0b10 46%, #050507 100%)',
       }}
     >
-      {/* Full-viewport 3D Isometric Chessboard with Zoom-Through fade */}
+      {/* Full-viewport 3D Isometric Chessboard */}
       <motion.main
-        animate={
-          isPortalActive
-            ? { opacity: 0 }
-            : { opacity: 1 }
-        }
+        animate={isPortalActive ? { opacity: 0 } : { opacity: 1 }}
         transition={{
           duration: isPortalActive ? 0.48 : 0.44,
           ease: [0.22, 1, 0.36, 1],
@@ -259,9 +283,56 @@ export const PortfolioOnePage: React.FC = () => {
           paused={Boolean(activePage)}
           onFocusPiece={handleFocusPiece}
           onSelectPiece={handleSelectPiece}
-          onHoveredLabelChange={handleHoveredLabelChange}
+          onProjectLabels={handleProjectLabels}
         />
       </motion.main>
+
+      {/* Subtle, clickable professional titles anchored directly above each chess piece */}
+      <div
+        className={`fixed inset-0 z-20 pointer-events-none transition-opacity duration-300 ${
+          isPortalActive ? 'opacity-0' : 'opacity-100'
+        }`}
+        aria-label="Portfolio sections"
+      >
+        {CHESS_PIECES.map((piece) => {
+          const isFocused = focusedPieceId === piece.id;
+          const isDimmed = Boolean(focusedPieceId && !isFocused);
+          return (
+            <button
+              key={piece.id}
+              ref={(el) => {
+                labelElsRef.current[piece.id] = el;
+              }}
+              type="button"
+              onMouseEnter={() => !isPortalActive && handleFocusPiece(piece)}
+              onMouseLeave={() => !isPortalActive && handleFocusPiece(null)}
+              onFocus={() => !isPortalActive && handleFocusPiece(piece)}
+              onBlur={() => !isPortalActive && handleFocusPiece(null)}
+              onClick={() => handleSelectPiece(piece)}
+              className={`group fixed left-0 top-0 pointer-events-auto flex flex-col items-center gap-1.5 px-2.5 py-1.5 cursor-pointer whitespace-nowrap transition-opacity duration-200 focus-visible:outline-none ${
+                isDimmed ? 'opacity-35' : isFocused ? 'opacity-100' : 'opacity-82 hover:opacity-100'
+              }`}
+              style={{
+                willChange: 'transform, opacity',
+                textShadow: '0 2px 12px rgba(0, 0, 0, 0.95)',
+              }}
+            >
+              <span className="font-sans-swiss text-[12px] sm:text-[13px] font-medium tracking-[0.015em] text-[#F2F0EB]">
+                {piece.label}
+              </span>
+              <span
+                className="h-px transition-all duration-200"
+                style={{
+                  width: isFocused ? '28px' : '14px',
+                  backgroundColor: piece.accent,
+                  opacity: isFocused ? 0.95 : 0.6,
+                }}
+                aria-hidden="true"
+              />
+            </button>
+          );
+        })}
+      </div>
 
       {/* Subtle Expanding Atmospheric Color Wash during Zoom-Through Portal */}
       <AnimatePresence>
@@ -269,7 +340,7 @@ export const PortfolioOnePage: React.FC = () => {
           <motion.div
             key="portal-wash"
             initial={{ opacity: 0, scale: 0.4 }}
-            animate={{ opacity: [0, 0.24, 0], scale: [0.4, 1.4, 2.2] }}
+            animate={{ opacity: [0, 0.22, 0], scale: [0.4, 1.4, 2.2] }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
             className="pointer-events-none fixed inset-0 z-30"
@@ -278,37 +349,6 @@ export const PortfolioOnePage: React.FC = () => {
             }}
             aria-hidden="true"
           />
-        )}
-      </AnimatePresence>
-
-      {/* Minimal single-line floating label directly beside the hovered piece */}
-      <AnimatePresence>
-        {!isPortalActive && hoveredLabel && (
-          <motion.div
-            key={`label-${hoveredLabel.piece.id}`}
-            initial={{ opacity: 0, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -4 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-none fixed z-30 flex items-center gap-2.5 whitespace-nowrap"
-            style={{
-              left: Math.min(Math.max(hoveredLabel.x + 28, 20), window.innerWidth - 190),
-              top: Math.min(Math.max(hoveredLabel.y - 12, 24), window.innerHeight - 40),
-            }}
-            aria-live="polite"
-          >
-            <span
-              className="w-4 h-px"
-              style={{ backgroundColor: hoveredLabel.piece.accent }}
-              aria-hidden="true"
-            />
-            <span className="font-mono-tabular text-[11px] tracking-[0.22em] uppercase text-white/92 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-              <span style={{ color: hoveredLabel.piece.accent }}>
-                {hoveredLabel.piece.index}
-              </span>{' '}
-              / {hoveredLabel.piece.label}
-            </span>
-          </motion.div>
         )}
       </AnimatePresence>
 
@@ -331,7 +371,7 @@ export const PortfolioOnePage: React.FC = () => {
         )}
       </button>
 
-      {/* Full-Screen Editorial Section Page */}
+      {/* Full-Screen Responsive Editorial Section Page */}
       <div className="select-text">
         <SectionPage
           section={activePage}

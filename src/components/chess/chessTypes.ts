@@ -6,7 +6,7 @@ export interface ChessPieceSpec {
   id: ChessPieceKind;
   kind: ChessPieceKind;
   section: ChessSectionId;
-  index: string; // '01'..'05'
+  index: string;
   shortcut: '1' | '2' | '3' | '4' | '5';
   label: string;
   pieceName: string;
@@ -16,6 +16,7 @@ export interface ChessPieceSpec {
   row: number; // 0..7 along Z axis (8..1)
   worldX: number;
   worldZ: number;
+  labelY: number; // Vertical height where the floating title rests above the piece
   pulsePhase: number;
   rotationY: number;
 }
@@ -25,29 +26,26 @@ function toWorld(idx: number): number {
 }
 
 /**
- * Five sculpted matte-black ceramic chess pieces reflecting every major
- * portfolio section managed in the dashboard:
- *   Queen  (Gold     #F5B041) → 01 / PROJECTS  (projects + categories)
- *   Knight (Cyan     #38BDF8) → 02 / CLIENTS   (clients + experience)
- *   Rook   (Purple   #A855F7) → 03 / BIO       (aboutContent)
- *   King   (Emerald  #34D399) → 04 / CONTACT   (siteSettings + contact*)
- *   Bishop (Platinum #E2E8F0) → 05 / SERVICES  (homepageContent.services + philosophy)
+ * Five sculpted obsidian-ceramic chess pieces arranged in an open, non-overlapping
+ * pentagon formation across the 8x8 board so every piece and its title remain
+ * effortlessly clickable on desktop, tablet, and mobile viewports.
  */
 export const CHESS_PIECES: ChessPieceSpec[] = [
   {
     id: 'queen',
     kind: 'queen',
     section: 'projects',
-    index: '01',
+    index: '1',
     shortcut: '1',
-    label: 'PROJECTS',
+    label: 'Selected Work',
     pieceName: 'Queen',
     accent: '#F5B041',
     accentSoft: 'rgba(245, 176, 65, 0.28)',
     col: 1,
-    row: 3,
+    row: 5,
     worldX: toWorld(1),
-    worldZ: toWorld(3),
+    worldZ: toWorld(5),
+    labelY: 2.18,
     pulsePhase: 0,
     rotationY: 0,
   },
@@ -55,16 +53,17 @@ export const CHESS_PIECES: ChessPieceSpec[] = [
     id: 'knight',
     kind: 'knight',
     section: 'clients',
-    index: '02',
+    index: '2',
     shortcut: '2',
-    label: 'CLIENTS',
+    label: 'Clients',
     pieceName: 'Knight',
     accent: '#38BDF8',
     accentSoft: 'rgba(56, 189, 248, 0.28)',
-    col: 3,
-    row: 4,
-    worldX: toWorld(3),
-    worldZ: toWorld(4),
+    col: 4,
+    row: 6,
+    worldX: toWorld(4),
+    worldZ: toWorld(6),
+    labelY: 2.12,
     pulsePhase: 1.25,
     rotationY: Math.PI / 4,
   },
@@ -72,16 +71,17 @@ export const CHESS_PIECES: ChessPieceSpec[] = [
     id: 'rook',
     kind: 'rook',
     section: 'bio',
-    index: '03',
+    index: '3',
     shortcut: '3',
-    label: 'BIO',
+    label: 'About',
     pieceName: 'Rook',
     accent: '#A855F7',
     accentSoft: 'rgba(168, 85, 247, 0.28)',
-    col: 5,
+    col: 6,
     row: 4,
-    worldX: toWorld(5),
+    worldX: toWorld(6),
     worldZ: toWorld(4),
+    labelY: 1.88,
     pulsePhase: 2.5,
     rotationY: 0,
   },
@@ -89,16 +89,17 @@ export const CHESS_PIECES: ChessPieceSpec[] = [
     id: 'king',
     kind: 'king',
     section: 'contact',
-    index: '04',
+    index: '4',
     shortcut: '4',
-    label: 'CONTACT',
+    label: 'Contact',
     pieceName: 'King',
     accent: '#34D399',
     accentSoft: 'rgba(52, 211, 153, 0.28)',
-    col: 3,
+    col: 1,
     row: 1,
-    worldX: toWorld(3),
+    worldX: toWorld(1),
     worldZ: toWorld(1),
+    labelY: 2.52,
     pulsePhase: 3.75,
     rotationY: Math.PI * 0.25,
   },
@@ -106,16 +107,17 @@ export const CHESS_PIECES: ChessPieceSpec[] = [
     id: 'bishop',
     kind: 'bishop',
     section: 'services',
-    index: '05',
+    index: '5',
     shortcut: '5',
-    label: 'SERVICES',
+    label: 'Capabilities',
     pieceName: 'Bishop',
     accent: '#E2E8F0',
     accentSoft: 'rgba(226, 232, 240, 0.26)',
     col: 5,
-    row: 2,
+    row: 1,
     worldX: toWorld(5),
-    worldZ: toWorld(2),
+    worldZ: toWorld(1),
+    labelY: 2.34,
     pulsePhase: 5.0,
     rotationY: Math.PI * 0.18,
   },

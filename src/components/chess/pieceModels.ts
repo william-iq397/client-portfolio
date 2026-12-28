@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import type { ChessPieceKind } from './chessTypes';
 
 /**
- * High-precision sculptural 3D chess geometry (88 radial segments + dense bezier profiles)
- * paired with a custom GLSL Fresnel Neon Rim-Light Shader so every crown pearl,
- * rook battlement, and knight mane catches the exact luminous edge glow of the reference.
+ * High-precision sculptural 3D chess geometry (88–96 radial segments + dense bezier profiles)
+ * paired with a custom GLSL Fresnel Rim-Light Shader so every crown pearl,
+ * rook battlement, and sculpted Knight cheek catches studio light cleanly.
  */
 
 function latheFromControlPoints(points: Array<[number, number]>, segments = 88): THREE.LatheGeometry {
@@ -13,7 +13,6 @@ function latheFromControlPoints(points: Array<[number, number]>, segments = 88):
   const sampled = curve.getPoints(Math.max(72, points.length * 6)).map(
     (p) => new THREE.Vector2(Math.max(0.002, p.x), p.y)
   );
-  // Guarantee watertight flat bottom resting at y=0
   sampled[0] = new THREE.Vector2(0.001, 0);
   sampled[sampled.length - 1].x = Math.max(0.001, sampled[sampled.length - 1].x);
   const geo = new THREE.LatheGeometry(sampled, segments);
@@ -21,7 +20,6 @@ function latheFromControlPoints(points: Array<[number, number]>, segments = 88):
   return geo;
 }
 
-/** Shared sculptural Staunton-modern silhouette profiles */
 const QUEEN_PROFILE: Array<[number, number]> = [
   [0.0, 0.0],
   [0.44, 0.0],
@@ -101,16 +99,17 @@ const ROOK_PROFILE: Array<[number, number]> = [
 
 const KNIGHT_BASE_PROFILE: Array<[number, number]> = [
   [0.0, 0.0],
-  [0.44, 0.0],
-  [0.44, 0.048],
-  [0.395, 0.095],
-  [0.41, 0.145],
-  [0.36, 0.20],
-  [0.31, 0.26],
-  [0.32, 0.30],
-  [0.25, 0.36],
-  [0.22, 0.42],
-  [0.002, 0.42],
+  [0.45, 0.0],
+  [0.45, 0.048],
+  [0.405, 0.095],
+  [0.42, 0.145],
+  [0.37, 0.205],
+  [0.32, 0.265],
+  [0.34, 0.305],
+  [0.285, 0.365],
+  [0.305, 0.405],
+  [0.24, 0.455],
+  [0.002, 0.455],
 ];
 
 const BISHOP_PROFILE: Array<[number, number]> = [
@@ -139,80 +138,118 @@ const BISHOP_PROFILE: Array<[number, number]> = [
   [0.002, 1.82],
 ];
 
-/** Sculpted expressive horse head silhouette in XY plane */
+/**
+ * Domed, sculptural horse head with deep curved bevels so studio light wraps naturally
+ * across the cheek, jaw, arched neck, and muzzle instead of landing on a dark flat wall.
+ */
 function createKnightHeadGeometry(): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  // Start at front chest bottom sitting cleanly inside collar at y=0.38
-  shape.moveTo(-0.18, 0.36);
-  // Broad proud chest sweeping up to throat
-  shape.bezierCurveTo(-0.24, 0.56, -0.20, 0.78, -0.10, 0.90);
-  // Chin & lower jaw
-  shape.bezierCurveTo(-0.18, 0.94, -0.32, 0.88, -0.39, 0.95);
-  // Sculpted snout & nostrils
-  shape.bezierCurveTo(-0.44, 1.01, -0.44, 1.11, -0.37, 1.17);
-  // Strong Roman nose bridge rising to brow
-  shape.bezierCurveTo(-0.26, 1.26, -0.14, 1.36, -0.06, 1.48);
-  // Forehead tuft into tall forward-swept ear
-  shape.bezierCurveTo(-0.04, 1.56, 0.01, 1.66, 0.05, 1.70);
-  // Back edge of ear dropping into arched crest
-  shape.bezierCurveTo(0.11, 1.64, 0.13, 1.54, 0.16, 1.46);
-  // Dramatic sweeping arched mane flowing down the back of the neck
-  shape.bezierCurveTo(0.28, 1.36, 0.33, 1.16, 0.31, 0.94);
-  shape.bezierCurveTo(0.29, 0.76, 0.25, 0.56, 0.23, 0.36);
-  // Close cleanly across pedestal seat
-  shape.lineTo(-0.18, 0.36);
+  shape.moveTo(-0.20, 0.39);
+  // Broad proud chest sweeping up to tucked throat
+  shape.bezierCurveTo(-0.27, 0.58, -0.22, 0.82, -0.10, 0.94);
+  // Clean sculpted chin & jawline
+  shape.bezierCurveTo(-0.20, 0.96, -0.34, 0.89, -0.43, 0.97);
+  // Flared muzzle / nostril contour
+  shape.bezierCurveTo(-0.48, 1.03, -0.47, 1.13, -0.39, 1.20);
+  // Confident nose bridge rising to brow ridge
+  shape.bezierCurveTo(-0.27, 1.30, -0.15, 1.40, -0.06, 1.52);
+  // Forehead tuft sweeping up into forward-tilted ear
+  shape.bezierCurveTo(-0.04, 1.61, 0.01, 1.71, 0.06, 1.75);
+  // Ear rear edge dropping cleanly into arched crest
+  shape.bezierCurveTo(0.12, 1.69, 0.14, 1.58, 0.18, 1.49);
+  // Powerful curved mane neck dropping toward base
+  shape.bezierCurveTo(0.32, 1.37, 0.37, 1.15, 0.34, 0.92);
+  shape.bezierCurveTo(0.31, 0.72, 0.27, 0.54, 0.24, 0.39);
+  shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.22,
+    depth: 0.08,
     bevelEnabled: true,
-    bevelThickness: 0.095,
-    bevelSize: 0.065,
-    bevelSegments: 9,
-    curveSegments: 36,
+    bevelThickness: 0.165,
+    bevelSize: 0.072,
+    bevelSegments: 14,
+    curveSegments: 40,
   });
-  // Center extrusion depth around Z=0
-  geo.translate(0, 0, -0.11);
-  // Subtle forward shift to balance silhouette visually over pedestal
-  geo.translate(0.03, 0, 0);
+  geo.translate(0.03, 0, -0.04);
   geo.computeVertexNormals();
   return geo;
 }
 
-/** Slight sculpted back ear + mane spine rib for true 3D depth from every angle */
-function createKnightManeRibGeometry(): THREE.BufferGeometry {
+/** Raised cheekbone & neck ridge on both sides so the profile catches sculpted highlights */
+function createKnightCheekRelief(side: 1 | -1): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  shape.moveTo(0.04, 1.44);
-  shape.bezierCurveTo(0.10, 1.56, 0.13, 1.62, 0.17, 1.63);
-  shape.bezierCurveTo(0.22, 1.56, 0.24, 1.43, 0.27, 1.30);
-  shape.bezierCurveTo(0.35, 1.12, 0.36, 0.88, 0.28, 0.64);
-  shape.bezierCurveTo(0.23, 0.78, 0.22, 1.02, 0.16, 1.24);
+  shape.moveTo(-0.14, 0.56);
+  shape.bezierCurveTo(-0.12, 0.76, -0.05, 0.98, 0.02, 1.18);
+  shape.bezierCurveTo(-0.08, 1.24, -0.22, 1.18, -0.27, 1.09);
+  shape.bezierCurveTo(-0.19, 1.04, -0.10, 1.03, -0.03, 1.06);
+  shape.bezierCurveTo(0.05, 0.92, 0.06, 0.70, 0.02, 0.54);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.075,
+    depth: 0.02,
     bevelEnabled: true,
-    bevelThickness: 0.035,
-    bevelSize: 0.025,
-    bevelSegments: 5,
+    bevelThickness: 0.05,
+    bevelSize: 0.035,
+    bevelSegments: 8,
     curveSegments: 24,
   });
-  geo.translate(0, 0, -0.0375);
+  geo.translate(0.02, 0, side === 1 ? 0.13 : -0.15);
   geo.computeVertexNormals();
   return geo;
+}
+
+/** Flowing sculpted mane spine + rear ear for authentic 3D depth from every angle */
+function createKnightManeRibGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0.06, 1.48);
+  shape.bezierCurveTo(0.11, 1.62, 0.15, 1.68, 0.20, 1.69);
+  shape.bezierCurveTo(0.25, 1.60, 0.28, 1.46, 0.31, 1.32);
+  shape.bezierCurveTo(0.39, 1.13, 0.40, 0.87, 0.31, 0.62);
+  shape.bezierCurveTo(0.25, 0.77, 0.23, 1.02, 0.17, 1.25);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.09,
+    bevelEnabled: true,
+    bevelThickness: 0.042,
+    bevelSize: 0.026,
+    bevelSegments: 7,
+    curveSegments: 24,
+  });
+  geo.translate(0.02, 0, -0.045);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Subtle sculpted brow/eye bead accent on each side so the horse reads instantly */
+function createKnightEyeDetail(side: 1 | -1): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(0.034, 18, 14);
+  g.scale(1.15, 0.75, 0.62);
+  g.translate(-0.10, 1.31, side * 0.165);
+  return g;
+}
+
+/** Sculpted muzzle/nostril groove ridge on each side */
+function createKnightMuzzleDetail(side: 1 | -1): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(0.026, 16, 12);
+  g.scale(1.2, 0.85, 0.55);
+  g.translate(-0.34, 1.11, side * 0.125);
+  return g;
 }
 
 export interface PieceGeometryBundle {
   parts: THREE.BufferGeometry[];
+  accentParts?: THREE.BufferGeometry[];
   dispose: () => void;
 }
 
 export function buildPieceGeometries(kind: ChessPieceKind): PieceGeometryBundle {
   const parts: THREE.BufferGeometry[] = [];
+  const accentParts: THREE.BufferGeometry[] = [];
 
   if (kind === 'queen') {
     parts.push(latheFromControlPoints(QUEEN_PROFILE, 96));
 
-    // 8 crisp crown spheres ringing the flared royal coronet
     const beadCount = 8;
     const beadRadius = 0.042;
     const ringRadius = 0.285;
@@ -223,7 +260,6 @@ export function buildPieceGeometries(kind: ChessPieceKind): PieceGeometryBundle 
       parts.push(g);
     }
 
-    // Central finial ball + slender spike collar
     const cap = new THREE.SphereGeometry(0.088, 32, 24);
     cap.scale(1, 0.72, 1);
     cap.translate(0, 1.62, 0);
@@ -235,7 +271,6 @@ export function buildPieceGeometries(kind: ChessPieceKind): PieceGeometryBundle 
   } else if (kind === 'king') {
     parts.push(latheFromControlPoints(KING_PROFILE, 96));
 
-    // Clean architectural beveled Latin cross finial
     const stemShape = new THREE.Shape();
     stemShape.moveTo(-0.045, 0);
     stemShape.lineTo(0.045, 0);
@@ -272,7 +307,6 @@ export function buildPieceGeometries(kind: ChessPieceKind): PieceGeometryBundle 
   } else if (kind === 'rook') {
     parts.push(latheFromControlPoints(ROOK_PROFILE, 96));
 
-    // 6 sculpted curved battlements arranged radially around the parapet rim
     const count = 6;
     for (let i = 0; i < count; i++) {
       const startAngle = (i / count) * Math.PI * 2 + 0.06;
@@ -293,7 +327,6 @@ export function buildPieceGeometries(kind: ChessPieceKind): PieceGeometryBundle 
         bevelSegments: 3,
         curveSegments: 16,
       });
-      // Extrusion runs along +Z; rotate so it extrudes straight up along +Y
       g.rotateX(-Math.PI / 2);
       g.translate(0, 1.275, 0);
       g.computeVertexNormals();
@@ -302,44 +335,59 @@ export function buildPieceGeometries(kind: ChessPieceKind): PieceGeometryBundle 
   } else if (kind === 'bishop') {
     parts.push(latheFromControlPoints(BISHOP_PROFILE, 96));
 
-    // Iconic Bishop mitre finial orb
     const finial = new THREE.SphereGeometry(0.068, 28, 22);
     finial.translate(0, 1.88, 0);
     parts.push(finial);
 
-    // Subtle sculpted diagonal mitre rib band
     const band = new THREE.TorusGeometry(0.19, 0.012, 12, 48);
     band.rotateX(Math.PI / 2 + 0.42);
     band.translate(0, 1.56, 0.02);
     parts.push(band);
   } else {
-    // Sculpted Knight
+    // Rich sculpted multi-part Knight
     parts.push(latheFromControlPoints(KNIGHT_BASE_PROFILE, 88));
+
+    const collar = new THREE.TorusGeometry(0.265, 0.032, 16, 56);
+    collar.rotateX(Math.PI / 2);
+    collar.translate(0, 0.425, 0);
+    parts.push(collar);
+
     parts.push(createKnightHeadGeometry());
     parts.push(createKnightManeRibGeometry());
+    parts.push(createKnightCheekRelief(1));
+    parts.push(createKnightCheekRelief(-1));
+
+    // Subtle luminous eye & nostril glints so the horse face reads effortlessly
+    accentParts.push(createKnightEyeDetail(1));
+    accentParts.push(createKnightEyeDetail(-1));
+    accentParts.push(createKnightMuzzleDetail(1));
+    accentParts.push(createKnightMuzzleDetail(-1));
   }
 
   return {
     parts,
+    accentParts,
     dispose: () => {
       parts.forEach((g) => g.dispose());
+      accentParts.forEach((g) => g.dispose());
     },
   };
 }
 
 /**
  * Custom GLSL Fresnel Rim-Light Shader wrapped around every ceramic piece.
- * Produces the razor-sharp electric glowing edge contour + warm upward base bounce
- * identical to the reference image without tinting the matte black ceramic face.
+ * Includes a gentle broadside sculpt sheen so even domed flanks (especially the Knight)
+ * remain unmistakably legible and dimensional against the dark board.
  */
-export function createFresnelRimMaterial(hexColor: string): THREE.ShaderMaterial {
+export function createFresnelRimMaterial(hexColor: string, sculptBoost = 0.08): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uColor: { value: new THREE.Color(hexColor) },
-      uIntensity: { value: 0.9 },
+      uIntensity: { value: 0.95 },
       uOpacity: { value: 1.0 },
-      uPower: { value: 2.35 },
-      uBaseHeight: { value: 1.6 },
+      uPower: { value: 2.15 },
+      uBaseHeight: { value: 1.65 },
+      uSculptBoost: { value: sculptBoost },
     },
     vertexShader: /* glsl */ `
       varying vec3 vNormalView;
@@ -360,6 +408,7 @@ export function createFresnelRimMaterial(hexColor: string): THREE.ShaderMaterial
       uniform float uOpacity;
       uniform float uPower;
       uniform float uBaseHeight;
+      uniform float uSculptBoost;
 
       varying vec3 vNormalView;
       varying vec3 vViewPos;
@@ -372,20 +421,20 @@ export function createFresnelRimMaterial(hexColor: string): THREE.ShaderMaterial
 
         // Razor-sharp Fresnel edge contour rim
         float rim = pow(1.0 - ndotv, uPower);
-        float sharpCore = pow(1.0 - ndotv, uPower * 2.2) * 1.15;
+        float sharpCore = pow(1.0 - ndotv, uPower * 2.1) * 1.2;
 
-        // Subtle luminous bounce glowing upward from the base ring onto lower flutes
-        float baseBounce = smoothstep(uBaseHeight, 0.0, vLocalY) * 0.42;
+        // Subtle luminous bounce glowing upward from the base ring
+        float baseBounce = smoothstep(uBaseHeight, 0.0, vLocalY) * 0.45;
 
-        // Crisp upward crown highlight for luxury studio sculpting
-        float topRim = smoothstep(0.25, 1.0, N.y) * 0.24;
+        // Soft studio top/side sculpting so dark silhouettes remain crystal clear
+        float topRim = smoothstep(0.18, 1.0, N.y) * 0.30;
+        float sideSculpt = smoothstep(0.05, 0.9, 1.0 - ndotv) * uSculptBoost;
 
-        float strength = (rim + sharpCore) * (0.72 + baseBounce + topRim) * uIntensity;
+        float strength = ((rim + sharpCore) * (0.76 + baseBounce + topRim) + sideSculpt) * uIntensity;
         float alpha = clamp(strength * uOpacity, 0.0, 1.0);
 
-        // Core of the neon rim shifts gently toward bright hot-white center
-        vec3 col = mix(uColor, vec3(1.0), clamp(sharpCore * 0.45 * uIntensity, 0.0, 0.6));
-        gl_FragColor = vec4(col * (1.1 + sharpCore * 0.55), alpha);
+        vec3 col = mix(uColor, vec3(1.0), clamp(sharpCore * 0.48 * uIntensity, 0.0, 0.62));
+        gl_FragColor = vec4(col * (1.12 + sharpCore * 0.55), alpha);
       }
     `,
     transparent: true,

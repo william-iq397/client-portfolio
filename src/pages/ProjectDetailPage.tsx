@@ -109,7 +109,7 @@ export const ProjectDetailPage: React.FC = () => {
       applyProjectSeo(project, settings, catNames);
     } else {
       const brand = settings.studioName || settings.designerName;
-      applyNoIndexSeo(brand ? `Not Found — ${brand}` : '404', settings);
+      applyNoIndexSeo(brand ? `Not Found, ${brand}` : 'Not Found', settings);
     }
   }, [loaded, project, settings, categoryLookup]);
 
@@ -126,7 +126,7 @@ export const ProjectDetailPage: React.FC = () => {
       <div className="min-h-screen flex flex-col bg-[#F6F5F2] text-[#111111]">
         <main className="flex-1 flex items-center justify-center px-6 py-24">
           <div className="text-center max-w-md space-y-5">
-            <p className="font-mono-tabular text-[10px] tracking-[0.26em] uppercase text-[#111111]/45">
+            <p className="text-sm text-[#111111]/45">
               404
             </p>
             <h1 className="font-serif-editorial text-4xl sm:text-5xl font-light text-[#111111]">
@@ -138,7 +138,7 @@ export const ProjectDetailPage: React.FC = () => {
             <div className="pt-4">
               <Link
                 to="/"
-                className="inline-flex items-center gap-2 font-mono-tabular text-[11px] uppercase tracking-[0.2em] text-[#111111] border-b border-[#111111] pb-1 hover:opacity-55 transition-opacity"
+                className="inline-flex items-center gap-2 text-sm text-[#111111] border-b border-[#111111]/60 pb-1 hover:opacity-55 transition-opacity"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Return</span>
@@ -171,7 +171,7 @@ export const ProjectDetailPage: React.FC = () => {
   const categoriesText = project.categoryIds
     .map((id) => categoryLookup.get(id))
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   const metaParts = [categoriesText, project.year, project.client].filter(Boolean);
 
@@ -197,8 +197,8 @@ export const ProjectDetailPage: React.FC = () => {
             className="space-y-6"
           >
             {metaParts.length > 0 && (
-              <p className="font-mono-tabular text-[10px] uppercase tracking-[0.22em] text-[#111111]/45">
-                {metaParts.join(' · ')}
+              <p className="text-sm text-[#111111]/50">
+                {metaParts.join(', ')}
               </p>
             )}
 
@@ -228,11 +228,11 @@ export const ProjectDetailPage: React.FC = () => {
 
                 {project.services.length > 0 && (
                   <div className="md:col-span-5 md:pl-8 md:border-l md:border-[#111111]/12 space-y-2">
-                    <span className="block font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#111111]/40">
+                    <span className="block text-xs text-[#111111]/45">
                       Scope
                     </span>
                     <p className="text-sm text-[#111111]/75 leading-relaxed">
-                      {project.services.join(' · ')}
+                      {project.services.join(', ')}
                     </p>
                   </div>
                 )}
@@ -278,8 +278,8 @@ export const ProjectDetailPage: React.FC = () => {
                 to={`/work/${prevProject.slug}`}
                 className="group flex flex-col items-start gap-1.5"
               >
-                <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#111111]/45">
-                  <ArrowLeft className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#111111]/50">
+                  <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Previous</span>
                 </span>
                 <span className="font-serif-editorial text-2xl sm:text-3xl font-light text-[#111111] group-hover:opacity-55 transition-opacity">
@@ -293,9 +293,9 @@ export const ProjectDetailPage: React.FC = () => {
                 to={`/work/${nextProject.slug}`}
                 className="group flex flex-col items-start sm:items-end sm:text-right gap-1.5"
               >
-                <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#111111]/45">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[#111111]/50">
                   <span>Next</span>
-                  <ArrowRight className="w-3 h-3" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </span>
                 <span className="font-serif-editorial text-2xl sm:text-3xl font-light text-[#111111] group-hover:opacity-55 transition-opacity">
                   {nextProject.title}
@@ -308,8 +308,8 @@ export const ProjectDetailPage: React.FC = () => {
         {/* Related Works */}
         {fallbackRelated.length > 0 && (
           <section className="max-w-[1160px] mx-auto px-6 sm:px-10 md:px-14 border-t border-[#111111]/12 py-16 sm:py-24">
-            <p className="font-mono-tabular text-[10px] uppercase tracking-[0.24em] text-[#111111]/45 mb-10">
-              More Work
+            <p className="text-sm text-[#111111]/50 mb-10">
+              More work
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
               {fallbackRelated.map((rel) => {
@@ -340,7 +340,7 @@ export const ProjectDetailPage: React.FC = () => {
                         {rel.title}
                       </h3>
                       {rel.year && (
-                        <span className="font-mono-tabular text-[10px] text-[#111111]/45">
+                        <span className="text-sm text-[#111111]/45">
                           {rel.year}
                         </span>
                       )}

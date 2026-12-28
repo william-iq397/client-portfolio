@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {
   CHESS_PIECES,
   getLegalMoveSquares,
+  type ChessPieceKind,
   type ChessPieceSpec,
   type ChessSectionId,
 } from './chessTypes';
@@ -15,11 +16,13 @@ import {
 } from './boardTextures';
 import { buildPieceGeometries, createFresnelRimMaterial } from './pieceModels';
 
-export interface HoveredLabelState {
-  piece: ChessPieceSpec;
+export interface ProjectedLabelPoint {
   x: number;
   y: number;
+  visible: boolean;
 }
+
+export type ProjectedLabelsMap = Record<ChessPieceKind, ProjectedLabelPoint>;
 
 interface ChessBoard3DProps {
   activeSection: ChessSectionId | null;
@@ -28,15 +31,14 @@ interface ChessBoard3DProps {
   paused?: boolean;
   onFocusPiece: (piece: ChessPieceSpec | null) => void;
   onSelectPiece: (piece: ChessPieceSpec) => void;
-  onHoveredLabelChange: (state: HoveredLabelState | null) => void;
+  onProjectLabels: (labels: ProjectedLabelsMap) => void;
 }
 
 const BOARD_SURFACE_Y = 0;
-const IDLE_CAM_POS = new THREE.Vector3(12.8, 10.4, 12.8);
-const IDLE_TARGET = new THREE.Vector3(0, 0.36, 0);
-// Unit screen-right vector for isometric camera along (+1, y, +1) -> cross(lookDir, up) = (+1, 0, -1) / sqrt(2)
+const IDLE_CAM_POS = new THREE.Vector3(13.6, 10.9, 13.6);
+const IDLE_TARGET = new THREE.Vector3(0, 0.34, 0);
 const ISO_RIGHT = new THREE.Vector3(1, 0, -1).normalize();
-const ISO_FORWARD_DIR = new THREE.Vector3(1, 0.8125, 1).normalize();
+const ISO_FORWARD_DIR = new THREE.Vector3(1, 0.80, 1).normalize();
 
 /** Subtle legal-move square glow tile directly flush on top of the stone board */
 const LegalMoveTile: React.FC<{
@@ -139,30 +141,44 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
   const ringMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const pointLightRef = useRef<THREE.PointLight | null>(null);
 
+  const isKnight = spec.kind === 'knight';
   const geoBundle = useMemo(() => buildPieceGeometries(spec.kind), [spec.kind]);
-  const rimMat = useMemo(() => createFresnelRimMaterial(spec.accent), [spec.accent]);
+  const rimMat = useMemo(
+    () => createFresnelRimMaterial(spec.accent, isKnight ? 0.28 : 0.1),
+    [spec.accent, isKnight]
+  );
 
+  // Lifted satin obsidian-graphite ceramic so every curve & especially the Knight reads crisply
   const ceramicMat = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: '#111318',
-        roughness: 0.42,
-        metalness: 0.18,
-        clearcoat: 0.3,
-        clearcoatRoughness: 0.36,
+        color: isKnight ? '#2d3444' : '#1e232d',
+        roughness: isKnight ? 0.30 : 0.36,
+        metalness: isKnight ? 0.38 : 0.28,
+        clearcoat: isKnight ? 0.60 : 0.44,
+        clearcoatRoughness: isKnight ? 0.20 : 0.28,
         transparent: true,
         opacity: 1,
       }),
-    []
+    [isKnight]
   );
 
-  // Subtle upward inner base ring cylinder for intense ceramic neon base rim
+  const accentDetailMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: spec.accent,
+        transparent: true,
+        opacity: 0.55,
+      }),
+    [spec.accent]
+  );
+
   const baseGlowMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
         color: spec.accent,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.78,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -174,18 +190,16 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
       geoBundle.dispose();
       rimMat.dispose();
       ceramicMat.dispose();
+      accentDetailMat.dispose();
       baseGlowMat.dispose();
     };
-  }, [geoBundle, rimMat, ceramicMat, baseGlowMat]);
+  }, [geoBundle, rimMat, ceramicMat, accentDetailMat, baseGlowMat]);
 
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
     const k = 1 - Math.exp(-delta * 8);
-
-    // Slow staggered organic breathing rhythm
     const breathe = 0.5 + 0.5 * Math.sin(t * 1.45 + spec.pulsePhase);
 
-    // Elevation target
     const targetY = isActive
       ? 0.14
       : isHovered
@@ -205,20 +219,25 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
       groupRef.current.scale.setScalar(nextS);
     }
 
-    // Opacity & neon rim intensity
-    const targetOpacity = isOtherSelected ? 0 : isDimmed ? 0.38 : 1;
+    const targetOpacity = isOtherSelected ? 0 : isDimmed ? 0.42 : 1;
     ceramicMat.opacity = THREE.MathUtils.lerp(ceramicMat.opacity, targetOpacity, k);
     ceramicMat.depthWrite = ceramicMat.opacity > 0.5;
+    accentDetailMat.opacity = THREE.MathUtils.lerp(
+      accentDetailMat.opacity,
+      isOtherSelected ? 0 : isDimmed ? 0.18 : isHovered || isActive ? 0.95 : 0.62,
+      k
+    );
 
+    const baseRim = isKnight ? 1.05 : 0.84;
     const targetRim = isActive
       ? 2.45 + breathe * 0.2
       : isHovered
-      ? 1.48
+      ? 1.58
       : isOtherSelected
       ? 0
       : isDimmed
-      ? 0.32
-      : 0.78 + breathe * 0.28;
+      ? 0.34
+      : baseRim + breathe * 0.28;
 
     rimMat.uniforms.uIntensity.value = THREE.MathUtils.lerp(
       rimMat.uniforms.uIntensity.value,
@@ -231,13 +250,12 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
       k
     );
 
-    // Holographic floor projection ring scaling & glow
     if (ringRef.current && ringMatRef.current) {
       const targetRingScale = isActive
         ? 4.2
         : isHovered
         ? 2.25
-        : 1.42 + breathe * 0.12;
+        : 1.44 + breathe * 0.12;
       const rs = THREE.MathUtils.lerp(ringRef.current.scale.x, targetRingScale, k);
       ringRef.current.scale.set(rs, rs, 1);
 
@@ -249,29 +267,29 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
         ? 0
         : isDimmed
         ? 0.18
-        : 0.42 + breathe * 0.28;
+        : 0.44 + breathe * 0.28;
       ringMatRef.current.opacity = THREE.MathUtils.lerp(
         ringMatRef.current.opacity,
         targetRingOpacity,
         k
       );
 
-      // Slow hypnotic ring spin when hovered or active
       if (isHovered || isActive) {
         ringRef.current.rotation.z += delta * 0.28;
       }
     }
 
     if (pointLightRef.current) {
+      const idleLight = isKnight ? 2.85 : 1.75;
       const targetLight = isActive
-        ? 5.2
+        ? 5.4
         : isHovered
-        ? 4.4
+        ? 4.6
         : isOtherSelected
         ? 0.15
         : isDimmed
         ? 0.45
-        : 1.65 + breathe * 0.85;
+        : idleLight + breathe * 0.85;
       pointLightRef.current.intensity = THREE.MathUtils.lerp(
         pointLightRef.current.intensity,
         targetLight,
@@ -281,7 +299,7 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
 
     baseGlowMat.opacity = THREE.MathUtils.lerp(
       baseGlowMat.opacity,
-      isActive ? 0.95 : isHovered ? 0.92 : isOtherSelected ? 0.06 : isDimmed ? 0.2 : 0.48 + breathe * 0.22,
+      isActive ? 0.95 : isHovered ? 0.92 : isOtherSelected ? 0.06 : isDimmed ? 0.2 : 0.5 + breathe * 0.22,
       k
     );
   });
@@ -290,7 +308,7 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
     <group position={[spec.worldX, BOARD_SURFACE_Y, spec.worldZ]}>
       {/* Grounded contact shadow */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
-        <planeGeometry args={[1.25, 1.25]} />
+        <planeGeometry args={[1.32, 1.32]} />
         <meshBasicMaterial
           map={shadowTex}
           transparent
@@ -299,7 +317,7 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
         />
       </mesh>
 
-      {/* Razor-sharp holographic square ring + crosshairs */}
+      {/* Holographic square ring + crosshairs */}
       <mesh
         ref={ringRef}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -317,17 +335,17 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
         />
       </mesh>
 
-      {/* Subtle colored point light kissing the surrounding matte stone squares */}
+      {/* Soft colored point light kissing surrounding matte stone squares */}
       <pointLight
         ref={pointLightRef}
-        position={[0, 0.42, 0]}
+        position={[0, isKnight ? 0.85 : 0.46, 0]}
         color={spec.accent}
-        intensity={2.0}
-        distance={3.6}
+        intensity={isKnight ? 2.8 : 1.8}
+        distance={isKnight ? 4.2 : 3.6}
         decay={2}
       />
 
-      {/* Sculpted matte-black ceramic piece + Fresnel neon rim overlay */}
+      {/* Sculpted piece + Fresnel neon rim overlay */}
       <group
         ref={groupRef}
         rotation={[0, spec.rotationY, 0]}
@@ -344,15 +362,15 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
           onClick();
         }}
       >
-        {/* Invisible generous raycast hit cylinder so hovering feels effortless */}
-        <mesh position={[0, 0.95, 0]} visible={false}>
-          <cylinderGeometry args={[0.48, 0.52, 2.0, 16]} />
+        {/* Generous invisible hit cylinder for effortless mouse/touch selection */}
+        <mesh position={[0, 0.98, 0]} visible={false}>
+          <cylinderGeometry args={[0.56, 0.60, 2.25, 16]} />
           <meshBasicMaterial />
         </mesh>
 
-        {/* Crisp glowing base ring hugging the pedestal bottom */}
+        {/* Glowing base ring hugging pedestal bottom */}
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
-          <torusGeometry args={[0.445, 0.012, 12, 64]} />
+          <torusGeometry args={[0.45, 0.013, 12, 64]} />
           <primitive object={baseGlowMat} attach="material" />
         </mesh>
 
@@ -361,6 +379,11 @@ const CeramicPiece: React.FC<CeramicPieceProps> = ({
             <mesh geometry={geo} material={ceramicMat} castShadow receiveShadow />
             <mesh geometry={geo} material={rimMat} />
           </React.Fragment>
+        ))}
+
+        {/* Subtle sculpted accent highlights (Knight eyes / muzzle ridge) */}
+        {geoBundle.accentParts?.map((geo, i) => (
+          <mesh key={`accent-${i}`} geometry={geo} material={accentDetailMat} />
         ))}
       </group>
     </group>
@@ -372,7 +395,7 @@ interface SceneContentProps {
   focusedPieceId: string | null;
   onFocusPiece: (piece: ChessPieceSpec | null) => void;
   onSelectPiece: (piece: ChessPieceSpec) => void;
-  onHoveredLabelChange: (state: HoveredLabelState | null) => void;
+  onProjectLabels: (labels: ProjectedLabelsMap) => void;
 }
 
 const SceneContent: React.FC<SceneContentProps> = ({
@@ -380,13 +403,21 @@ const SceneContent: React.FC<SceneContentProps> = ({
   focusedPieceId,
   onFocusPiece,
   onSelectPiece,
-  onHoveredLabelChange,
+  onProjectLabels,
 }) => {
   const { camera, size, pointer } = useThree();
   const desiredPos = useRef(IDLE_CAM_POS.clone());
   const desiredTarget = useRef(IDLE_TARGET.clone());
   const currentTarget = useRef(IDLE_TARGET.clone());
   const projVec = useRef(new THREE.Vector3());
+
+  const labelsBuf = useRef<ProjectedLabelsMap>({
+    queen: { x: 0, y: 0, visible: false },
+    knight: { x: 0, y: 0, visible: false },
+    rook: { x: 0, y: 0, visible: false },
+    king: { x: 0, y: 0, visible: false },
+    bishop: { x: 0, y: 0, visible: false },
+  });
 
   const textures = useMemo(() => createBoardTextures(), []);
   const ringTex = useMemo(() => createHoloRingTexture(), []);
@@ -420,7 +451,6 @@ const SceneContent: React.FC<SceneContentProps> = ({
 
   const prevActiveIdRef = useRef<string | null>(null);
 
-  // Set initial isometric pose cleanly on mount
   useEffect(() => {
     camera.position.copy(IDLE_CAM_POS);
     camera.lookAt(IDLE_TARGET);
@@ -428,87 +458,103 @@ const SceneContent: React.FC<SceneContentProps> = ({
 
   useFrame((_, delta) => {
     const k = 1 - Math.exp(-delta * (activePiece ? 6.4 : 5.5));
-    const aspectFit = size.width / Math.max(size.height, 1) < 1.25 ? 1.25 : 1.0;
+    const aspect = size.width / Math.max(size.height, 1);
+    const aspectFit =
+      aspect < 0.72 ? 1.72 : aspect < 1.0 ? 1.46 : aspect < 1.28 ? 1.2 : 1.0;
 
-    // On return from a section page, start centered & slightly pulled back so the full board is visible immediately
+    // Reset centered camera immediately when returning from a full-screen section page
     const curActiveId = activePiece ? activePiece.id : null;
     if (prevActiveIdRef.current && !curActiveId) {
       currentTarget.current.copy(IDLE_TARGET);
-      camera.position.copy(IDLE_CAM_POS).multiplyScalar(aspectFit * 1.12);
+      camera.position.copy(IDLE_CAM_POS).multiplyScalar(aspectFit * 1.1);
       camera.lookAt(currentTarget.current);
     }
     prevActiveIdRef.current = curActiveId;
 
     if (activePiece) {
-      // Zoom-Through Portal: plunge directly into the clicked glowing piece center
-      desiredTarget.current.set(
-        activePiece.worldX,
-        0.92,
-        activePiece.worldZ
-      );
+      desiredTarget.current.set(activePiece.worldX, 0.92, activePiece.worldZ);
       desiredPos.current
         .copy(desiredTarget.current)
         .addScaledVector(ISO_FORWARD_DIR, 4.1);
     } else {
-      // Subtle responsive fit across aspect ratios + whisper-soft pointer parallax
-      const pX = pointer.x * 0.42;
-      const pY = pointer.y * 0.22;
+      const pX = pointer.x * (aspect < 1 ? 0.16 : 0.36);
+      const pY = pointer.y * (aspect < 1 ? 0.1 : 0.2);
       desiredTarget.current.set(
-        IDLE_TARGET.x + pX * 0.35,
+        IDLE_TARGET.x + pX * 0.32,
         IDLE_TARGET.y,
-        IDLE_TARGET.z - pX * 0.35
+        IDLE_TARGET.z - pX * 0.32
       );
       desiredPos.current
         .copy(IDLE_CAM_POS)
         .multiplyScalar(aspectFit)
-        .addScaledVector(ISO_RIGHT, pX * 0.85);
-      desiredPos.current.y += pY * 0.45;
+        .addScaledVector(ISO_RIGHT, pX * 0.75);
+      desiredPos.current.y += pY * 0.4;
     }
 
     camera.position.lerp(desiredPos.current, k);
     currentTarget.current.lerp(desiredTarget.current, k);
     camera.lookAt(currentTarget.current);
 
-    // Project exact screen coordinate for crisp semantic DOM hover label
-    if (focusedPiece && !activePiece) {
-      projVec.current.set(focusedPiece.worldX, 1.48, focusedPiece.worldZ);
+    // Project screen positions for all 5 persistent clickable titles directly above each piece
+    const buf = labelsBuf.current;
+    const hideAll = Boolean(activePiece);
+    for (let i = 0; i < CHESS_PIECES.length; i++) {
+      const p = CHESS_PIECES[i];
+      const hoverBoost = focusedPieceId === p.id && !activePiece ? 0.22 : 0;
+      projVec.current.set(p.worldX, p.labelY + hoverBoost, p.worldZ);
       projVec.current.project(camera);
       const sx = (projVec.current.x * 0.5 + 0.5) * size.width;
       const sy = (-projVec.current.y * 0.5 + 0.5) * size.height;
-      onHoveredLabelChange({ piece: focusedPiece, x: sx, y: sy });
-    } else {
-      onHoveredLabelChange(null);
+      buf[p.id].x = sx;
+      buf[p.id].y = sy;
+      buf[p.id].visible =
+        !hideAll &&
+        projVec.current.z >= -1 &&
+        projVec.current.z <= 1 &&
+        sx >= -40 &&
+        sx <= size.width + 40 &&
+        sy >= -40 &&
+        sy <= size.height + 40;
     }
+    onProjectLabels(buf);
   });
 
   return (
     <>
-      {/* Studio environment reflections for sculpted matte ceramic bevels */}
-      <Environment resolution={256} frames={1} environmentIntensity={0.48}>
+      {/* Studio environment reflections designed to sculpt obsidian ceramic & Knight broadside */}
+      <Environment resolution={256} frames={1} environmentIntensity={0.72}>
         <Lightformer
           form="rect"
-          intensity={1.6}
-          color="#d7deea"
-          position={[4, 10, 4]}
+          intensity={2.1}
+          color="#e4eaf5"
+          position={[4, 11, 5]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={[14, 14, 1]}
+          scale={[16, 16, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.75}
+          color="#cfe4f8"
+          position={[7, 5, 9]}
+          rotation={[0.25, -0.75, 0]}
+          scale={[12, 8, 1]}
         />
         <Lightformer
           form="ring"
-          intensity={0.85}
-          color="#9aa3b2"
+          intensity={1.05}
+          color="#b8c4d9"
           position={[-8, 6, -8]}
           rotation={[0.6, 0.7, 0]}
-          scale={[10, 10, 1]}
+          scale={[12, 12, 1]}
         />
       </Environment>
 
-      {/* Balanced dark studio key + cool fill */}
-      <ambientLight intensity={0.28} color="#c8d0dc" />
+      {/* Balanced studio 3-point + cool hemisphere fill so the Knight reads crisply */}
+      <hemisphereLight args={['#c8d6eb', '#1b202b', 0.62]} />
       <directionalLight
-        position={[6, 14, 8]}
-        intensity={1.15}
-        color="#eef2f7"
+        position={[7, 14, 9]}
+        intensity={1.55}
+        color="#f4f7fb"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-near={2}
@@ -518,32 +564,33 @@ const SceneContent: React.FC<SceneContentProps> = ({
         shadow-camera-top={7}
         shadow-camera-bottom={-7}
         shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
       />
-      <directionalLight position={[-9, 6, -6]} intensity={0.42} color="#8a96ab" />
+      {/* Gentle front-viewer fill catching the Knight broadside cheek & chest */}
+      <directionalLight position={[10, 4.5, 11]} intensity={0.72} color="#dce8f8" />
+      {/* Cool rear rim separating crowns and battlements from the obsidian void */}
+      <directionalLight position={[-9, 7, -8]} intensity={0.62} color="#8fa4c4" />
 
       {/* Thick matte obsidian isometric slab with engraved coordinates */}
       <group>
-        {/* Solid beveled obsidian body with engraved A-H / 1-8 coordinate rim */}
         <mesh position={[0, -0.29, 0]} receiveShadow castShadow>
           <boxGeometry args={[9.2, 0.56, 9.2]} />
           <meshStandardMaterial
             color="#15171d"
-            roughness={0.64}
+            roughness={0.62}
             metalness={0.22}
           />
         </mesh>
 
-        {/* Engraved rim top plate */}
         <mesh position={[0, -0.008, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[9.2, 9.2]} />
           <meshStandardMaterial
             map={textures.rimFrameMap}
-            roughness={0.66}
+            roughness={0.64}
             metalness={0.18}
           />
         </mesh>
 
-        {/* 8x8 Matte dark stone playing squares (#1a1c22 & #252830) */}
         <mesh position={[0, BOARD_SURFACE_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[8.0, 8.0]} />
           <meshStandardMaterial
@@ -554,7 +601,7 @@ const SceneContent: React.FC<SceneContentProps> = ({
           />
         </mesh>
 
-        {/* Subtle legal move highlights when hovering a piece */}
+        {/* Subtle legal move highlights when hovering or focusing a piece */}
         {legalSquares.map((sq) => (
           <LegalMoveTile
             key={`${focusedPiece?.id}-${sq.col}-${sq.row}`}
@@ -565,7 +612,7 @@ const SceneContent: React.FC<SceneContentProps> = ({
           />
         ))}
 
-        {/* The 4 glowing matte-black ceramic chess pieces */}
+        {/* Five sculpted glowing chess pieces */}
         {CHESS_PIECES.map((spec) => (
           <CeramicPiece
             key={spec.id}
@@ -610,22 +657,17 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = (props) => {
   const [contextLost, setContextLost] = useState(false);
 
   const fallbackView = (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-      <img
-        src="/src/assets/images/obsidian_isometric_board_1798414590314.jpg"
-        alt="Obsidian isometric chessboard"
-        className="w-full h-full object-cover opacity-85"
-      />
-      <div className="absolute inset-0 flex items-center justify-center gap-6 px-6">
+    <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-[#090a0f]">
+      <div className="flex flex-wrap items-center justify-center gap-4 px-6">
         {CHESS_PIECES.map((piece) => (
           <button
             key={piece.id}
             type="button"
             onClick={() => props.onSelectPiece(piece)}
-            className="px-5 py-3 bg-[#0e1015]/85 backdrop-blur-md text-xs font-mono-tabular tracking-[0.2em] uppercase text-white border transition-colors cursor-pointer"
+            className="px-5 py-3 bg-[#101218] text-sm font-sans-swiss text-white border rounded-lg transition-colors cursor-pointer"
             style={{ borderColor: piece.accentSoft }}
           >
-            {piece.index} / {piece.label}
+            {piece.label}
           </button>
         ))}
       </div>
@@ -646,13 +688,13 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = (props) => {
           frameloop={props.paused ? 'never' : 'always'}
           shadows
           dpr={[1, 2]}
-          camera={{ fov: 25, near: 0.1, far: 100, position: [12.8, 10.4, 12.8] }}
+          camera={{ fov: 25, near: 0.1, far: 100, position: [13.6, 10.9, 13.6] }}
           gl={{
             antialias: true,
             alpha: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.08,
+            toneMappingExposure: 1.18,
           }}
           onCreated={({ gl }) => {
             const canvas = gl.domElement;

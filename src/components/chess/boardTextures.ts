@@ -134,7 +134,7 @@ export function createBoardTextures(): BoardTextureSet {
   const files = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
-  fctx.font = '500 22px "JetBrains Mono", monospace';
+  fctx.font = '500 26px "Cormorant Garamond", Georgia, serif';
   fctx.textAlign = 'center';
   fctx.textBaseline = 'middle';
 

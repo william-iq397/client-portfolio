@@ -1,10 +1,11 @@
-import type { Project, SiteSettings } from '../types/portfolio';
+import type { AboutContent, HomepageContent, Project, SiteSettings } from '../types/portfolio';
 
 const JSON_LD_SCRIPT_ID = 'dynamic-seo-jsonld';
 
 function isSafeUrl(url?: string): boolean {
   if (!url) return false;
   const trimmed = url.trim();
+  if (trimmed.startsWith('data:image/')) return true;
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
   try {
     const parsed = new URL(trimmed);
@@ -17,6 +18,7 @@ function isSafeUrl(url?: string): boolean {
 function resolveAbsoluteUrl(url?: string, baseOrigin?: string): string {
   if (!url || !isSafeUrl(url)) return '';
   const trimmed = url.trim();
+  if (trimmed.startsWith('data:image/')) return trimmed;
   if (trimmed.startsWith('/')) {
     const origin = baseOrigin || (typeof window !== 'undefined' ? window.location.origin : '');
     return origin ? `${origin.replace(/\/+$/, '')}${trimmed}` : trimmed;
@@ -26,7 +28,7 @@ function resolveAbsoluteUrl(url?: string, baseOrigin?: string): string {
 
 export function resolveSiteOrigin(settings?: SiteSettings): string {
   const rawCanonical = (settings?.canonicalUrl || '').trim().replace(/\/+$/, '');
-  if (rawCanonical && isSafeUrl(rawCanonical) && !rawCanonical.startsWith('/')) {
+  if (rawCanonical && isSafeUrl(rawCanonical) && !rawCanonical.startsWith('/') && !rawCanonical.startsWith('data:')) {
     return rawCanonical;
   }
   if (typeof window !== 'undefined') {
@@ -51,7 +53,7 @@ function setMetaTag(attr: 'name' | 'property', key: string, content: string): vo
   el.setAttribute('content', content);
 }
 
-function setLinkTag(rel: string, href: string): void {
+function setLinkTag(rel: string, href: string, type?: string): void {
   if (typeof document === 'undefined') return;
   const selector = `link[rel="${rel}"]`;
   let el = document.head.querySelector<HTMLLinkElement>(selector);
@@ -63,6 +65,11 @@ function setLinkTag(rel: string, href: string): void {
     el = document.createElement('link');
     el.setAttribute('rel', rel);
     document.head.appendChild(el);
+  }
+  if (type) {
+    el.setAttribute('type', type);
+  } else {
+    el.removeAttribute('type');
   }
   el.setAttribute('href', href);
 }
@@ -89,36 +96,82 @@ function normalizeTwitterHandle(handle?: string): string {
   return trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
 }
 
-export function applyFavicon(faviconUrl?: string, origin?: string): void {
+function escapeXmlChars(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildMonogramFaviconDataUrl(settings?: SiteSettings, accentHex = '#F5B041'): string {
+  const source = (
+    settings?.logoText ||
+    settings?.studioName ||
+    settings?.designerName ||
+    ''
+  ).trim();
+  if (!source) return '/favicon.svg';
+  const words = source.split(/\s+/).filter(Boolean);
+  const initials = (
+    words.length >= 2 ? `${words[0][0] || ''}${words[1][0] || ''}` : source.slice(0, 2)
+  ).toUpperCase();
+  const safeInitials = escapeXmlChars(initials || 'P');
+  const safeAccent = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#F5B041';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#090a0f"/><rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="${safeAccent}" stroke-opacity="0.45" stroke-width="1.5"/><text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="26" font-weight="600" letter-spacing="-0.5" fill="#F2F0EB">${safeInitials}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function clampDescription(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  return clean.length > 160 ? `${clean.slice(0, 157).trimEnd()}...` : clean;
+}
+
+export function applyFavicon(
+  faviconUrl?: string,
+  origin?: string,
+  settings?: SiteSettings,
+  accentHex?: string
+): void {
   if (typeof document === 'undefined') return;
-  const target =
-    faviconUrl && isSafeUrl(faviconUrl)
-      ? resolveAbsoluteUrl(faviconUrl, origin)
-      : '/favicon.svg';
+  const customTarget =
+    faviconUrl && isSafeUrl(faviconUrl) ? resolveAbsoluteUrl(faviconUrl, origin) : '';
+  const target = customTarget || buildMonogramFaviconDataUrl(settings, accentHex);
   if (!target) return;
-  const isSvg = target.toLowerCase().endsWith('.svg');
-  let iconEl = document.head.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (!iconEl) {
-    iconEl = document.createElement('link');
-    iconEl.setAttribute('rel', 'icon');
-    document.head.appendChild(iconEl);
-  }
-  if (isSvg) {
-    iconEl.setAttribute('type', 'image/svg+xml');
-  } else {
-    iconEl.removeAttribute('type');
-  }
-  iconEl.setAttribute('href', target);
+  const lower = target.toLowerCase();
+  const mimeType =
+    lower.startsWith('data:image/svg+xml') || lower.endsWith('.svg')
+      ? 'image/svg+xml'
+      : lower.endsWith('.png')
+      ? 'image/png'
+      : lower.endsWith('.ico')
+      ? 'image/x-icon'
+      : undefined;
+
+  setLinkTag('icon', target, mimeType);
+  setLinkTag('shortcut icon', target, mimeType);
   setLinkTag('apple-touch-icon', target);
 }
 
-export function applySiteSeo(settings: SiteSettings): void {
+export function applySiteSeo(
+  settings: SiteSettings,
+  homepageContent?: HomepageContent,
+  aboutContent?: AboutContent
+): void {
   if (typeof document === 'undefined') return;
   const origin = resolveSiteOrigin(settings);
   const path = typeof window !== 'undefined' ? window.location.pathname : '/';
   const canonicalUrl = origin ? `${origin}${path === '/' ? '/' : path}` : '';
-  const title = settings.seoTitle || settings.studioName || settings.designerName;
-  const description = settings.seoDescription || '';
+  const brand = (settings.studioName || settings.designerName || '').trim();
+  const title = (settings.seoTitle || brand || 'Portfolio').trim();
+  const description = clampDescription(
+    settings.seoDescription ||
+      homepageContent?.heroSubtitle ||
+      aboutContent?.headline ||
+      settings.footerNote ||
+      ''
+  );
   const imageUrl = resolveAbsoluteUrl(settings.ogImageUrl, origin);
   const twitterHandle = normalizeTwitterHandle(settings.twitterHandle);
   const robots = settings.allowIndexing === false ? 'noindex, nofollow' : 'index, follow';
@@ -128,14 +181,14 @@ export function applySiteSeo(settings: SiteSettings): void {
   setMetaTag('name', 'keywords', (settings.seoKeywords || '').trim());
   setMetaTag('name', 'author', settings.designerName || settings.studioName || '');
   setMetaTag('name', 'robots', robots);
-  setMetaTag('name', 'theme-color', '#F5F3EE');
+  setMetaTag('name', 'theme-color', '#090a0f');
 
   setLinkTag('canonical', canonicalUrl);
-  applyFavicon(settings.faviconUrl, origin);
+  applyFavicon(settings.faviconUrl, origin, settings, '#F5B041');
 
   // OpenGraph
   setMetaTag('property', 'og:type', 'website');
-  setMetaTag('property', 'og:site_name', settings.studioName || settings.designerName || '');
+  setMetaTag('property', 'og:site_name', brand);
   setMetaTag('property', 'og:title', title);
   setMetaTag('property', 'og:description', description);
   setMetaTag('property', 'og:url', canonicalUrl);
@@ -158,7 +211,7 @@ export function applySiteSeo(settings: SiteSettings): void {
     '@graph': [
       {
         '@type': 'WebSite',
-        name: settings.studioName || settings.designerName || title,
+        name: brand || title,
         url: origin || undefined,
         description,
       },
@@ -176,6 +229,28 @@ export function applySiteSeo(settings: SiteSettings): void {
   });
 }
 
+export function applySectionSeo(
+  sectionLabel: string,
+  sectionDescription: string,
+  accentHex: string,
+  settings: SiteSettings
+): void {
+  if (typeof document === 'undefined') return;
+  const origin = resolveSiteOrigin(settings);
+  const brand = (settings.studioName || settings.designerName || settings.seoTitle || '').trim();
+  const title = brand ? `${sectionLabel}, ${brand}` : sectionLabel;
+  const description = clampDescription(sectionDescription || settings.seoDescription || '');
+
+  document.title = title;
+  setMetaTag('name', 'description', description);
+  setMetaTag('name', 'theme-color', '#090a0f');
+  setMetaTag('property', 'og:title', title);
+  setMetaTag('property', 'og:description', description);
+  setMetaTag('name', 'twitter:title', title);
+  setMetaTag('name', 'twitter:description', description);
+  applyFavicon(settings.faviconUrl, origin, settings, accentHex);
+}
+
 export function applyProjectSeo(
   project: Project,
   settings: SiteSettings,
@@ -184,10 +259,11 @@ export function applyProjectSeo(
   if (typeof document === 'undefined') return;
   const origin = resolveSiteOrigin(settings);
   const canonicalUrl = origin ? `${origin}/work/${encodeURIComponent(project.slug)}` : '';
-  const brand = settings.studioName || settings.designerName || '';
-  const title = brand ? `${project.title} — ${brand}` : project.title;
-  const rawDesc = (project.subtitle || project.description || settings.seoDescription || '').trim();
-  const description = rawDesc.length > 160 ? `${rawDesc.slice(0, 157).trimEnd()}...` : rawDesc;
+  const brand = (settings.studioName || settings.designerName || '').trim();
+  const title = brand ? `${project.title}, ${brand}` : project.title;
+  const description = clampDescription(
+    project.subtitle || project.description || settings.seoDescription || ''
+  );
   const imageUrl = resolveAbsoluteUrl(
     project.coverImageUrl || project.media?.[0]?.originalUrl || settings.ogImageUrl,
     origin
@@ -206,10 +282,10 @@ export function applyProjectSeo(
   setMetaTag('name', 'keywords', keywords || (settings.seoKeywords || '').trim());
   setMetaTag('name', 'author', settings.designerName || brand);
   setMetaTag('name', 'robots', robots);
-  setMetaTag('name', 'theme-color', '#F5F3EE');
+  setMetaTag('name', 'theme-color', '#090a0f');
 
   setLinkTag('canonical', canonicalUrl);
-  applyFavicon(settings.faviconUrl, origin);
+  applyFavicon(settings.faviconUrl, origin, settings, '#F5B041');
 
   setMetaTag('property', 'og:type', 'article');
   setMetaTag('property', 'og:site_name', brand);
@@ -277,7 +353,5 @@ export function applyNoIndexSeo(pageTitle: string, settings?: SiteSettings): voi
   setMetaTag('property', 'og:description', '');
   setMetaTag('property', 'og:url', '');
   setJsonLd(null);
-  if (settings?.faviconUrl) {
-    applyFavicon(settings.faviconUrl, origin);
-  }
+  applyFavicon(settings?.faviconUrl, origin, settings, '#F5B041');
 }

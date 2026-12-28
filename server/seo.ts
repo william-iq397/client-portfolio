@@ -5,6 +5,7 @@ import type { Request } from 'express';
 interface PublicSeoSettings {
   designerName: string;
   studioName: string;
+  logoText: string;
   seoTitle: string;
   seoDescription: string;
   ogImageUrl: string;
@@ -40,7 +41,7 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
-const CACHE_TTL_MS = 60 * 1000;
+const CACHE_TTL_MS = 15 * 1000;
 let settingsCache: CacheEntry<PublicSeoSettings | null> | null = null;
 let projectsCache: CacheEntry<PublicProjectSummary[]> | null = null;
 
@@ -185,6 +186,7 @@ export async function fetchPublicSeoSettings(): Promise<PublicSeoSettings | null
     const parsed: PublicSeoSettings = {
       designerName: getStringField(fields, 'designerName'),
       studioName: getStringField(fields, 'studioName'),
+      logoText: getStringField(fields, 'logoText'),
       seoTitle: getStringField(fields, 'seoTitle'),
       seoDescription: getStringField(fields, 'seoDescription'),
       ogImageUrl: getStringField(fields, 'ogImageUrl'),
@@ -350,7 +352,7 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
   let jsonLd: Record<string, unknown> | null = null;
 
   if (reqPath.startsWith('/admin')) {
-    title = brand ? `Studio CMS — ${brand}` : 'Studio CMS';
+    title = brand ? `CMS, ${brand}` : 'Studio Dashboard';
     description = '';
     keywords = '';
     robots = 'noindex, nofollow';
@@ -360,7 +362,7 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
     const projects = await fetchPublishedProjectsForSeo();
     const project = projects.find((p) => p.slug === slug);
     if (project) {
-      title = brand ? `${project.title} — ${brand}` : project.title;
+      title = brand ? `${project.title}, ${brand}` : project.title;
       const rawDesc = (project.subtitle || project.description || description).trim();
       description = rawDesc.length > 160 ? `${rawDesc.slice(0, 157).trimEnd()}...` : rawDesc;
       keywords = project.services.join(', ') || keywords;
@@ -410,8 +412,26 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
   }
 
   const customFaviconUrl = toAbsoluteUrl(settings?.faviconUrl || '', origin);
-  const faviconUrl = customFaviconUrl || '/favicon.svg';
-  const faviconTypeAttr = faviconUrl.toLowerCase().endsWith('.svg') ? ' type="image/svg+xml"' : '';
+  let fallbackFaviconUrl = '/favicon.svg';
+  const monoSource = (settings?.logoText || settings?.studioName || settings?.designerName || '').trim();
+  if (!customFaviconUrl && monoSource) {
+    const words = monoSource.split(/\s+/).filter(Boolean);
+    const initials = (
+      words.length >= 2 ? `${words[0][0] || ''}${words[1][0] || ''}` : monoSource.slice(0, 2)
+    ).toUpperCase();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#090a0f"/><rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#F5B041" stroke-opacity="0.45" stroke-width="1.5"/><text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="26" font-weight="600" letter-spacing="-0.5" fill="#F2F0EB">${escapeHtml(initials || 'P')}</text></svg>`;
+    fallbackFaviconUrl = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  }
+  const activeFaviconUrl = customFaviconUrl || fallbackFaviconUrl;
+  const lowerFavicon = activeFaviconUrl.toLowerCase();
+  const faviconTypeAttr =
+    lowerFavicon.startsWith('data:image/svg+xml') || lowerFavicon.endsWith('.svg')
+      ? ' type="image/svg+xml"'
+      : lowerFavicon.endsWith('.png')
+      ? ' type="image/png"'
+      : lowerFavicon.endsWith('.ico')
+      ? ' type="image/x-icon"'
+      : '';
   const twitterHandle = normalizeTwitterHandle(settings?.twitterHandle || '');
 
   const tags: string[] = [
@@ -420,7 +440,7 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
     keywords ? `<meta name="keywords" content="${escapeHtml(keywords)}" />` : '',
     settings?.designerName ? `<meta name="author" content="${escapeHtml(settings.designerName)}" />` : '',
     `<meta name="robots" content="${escapeHtml(robots)}" />`,
-    `<meta name="theme-color" content="#F5F3EE" />`,
+    `<meta name="theme-color" content="#090a0f" />`,
     canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />` : '',
     `<meta property="og:type" content="${escapeHtml(ogType)}" />`,
     brand ? `<meta property="og:site_name" content="${escapeHtml(brand)}" />` : '',
@@ -440,10 +460,18 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
   ].filter(Boolean);
 
   let output = baseHtml.replace('<!-- DYNAMIC_SEO_HEAD -->', tags.join('\n    '));
-  if (customFaviconUrl) {
-    output = output
-      .replace('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />', `<link rel="icon"${faviconTypeAttr} href="${escapeHtml(customFaviconUrl)}" />`)
-      .replace('<link rel="apple-touch-icon" href="/favicon.svg" />', `<link rel="apple-touch-icon" href="${escapeHtml(customFaviconUrl)}" />`);
-  }
+  output = output
+    .replace(
+      '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />',
+      `<link rel="icon"${faviconTypeAttr} href="${escapeHtml(activeFaviconUrl)}" />`
+    )
+    .replace(
+      '<link rel="shortcut icon" href="/favicon.svg" />',
+      `<link rel="shortcut icon"${faviconTypeAttr} href="${escapeHtml(activeFaviconUrl)}" />`
+    )
+    .replace(
+      '<link rel="apple-touch-icon" href="/favicon.svg" />',
+      `<link rel="apple-touch-icon" href="${escapeHtml(activeFaviconUrl)}" />`
+    );
   return output;
 }
