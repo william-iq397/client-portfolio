@@ -513,7 +513,8 @@ export const AdminDashboardPage: React.FC = () => {
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#ECE8DF]/40 text-[#171717] flex font-arabic">
+    <div dir="rtl" className="min-h-screen bg-[#F5F3EE] text-[#171717] font-arabic">
+      <div className="min-h-screen bg-[#ECE8DF]/40 flex">
       {/* Desktop Sidebar (right side in RTL) */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-l border-[#171717]/12 bg-[#F5F3EE] sticky top-0 h-screen">
         <div className="h-16 px-6 flex items-center justify-between border-b border-[#171717]/10 shrink-0">
@@ -1079,6 +1080,7 @@ export const AdminDashboardPage: React.FC = () => {
         }}
         onCancel={() => setDeleteTarget(null)}
       />
+      </div>
     </div>
   );
 };
