@@ -154,3 +154,5 @@
 @media (max-width: 480px) {
   .reference-quote { width: 58vw; }
 }
+
+.reference-quote .reference-quote-kicker { margin: 0 0 .65em; letter-spacing: .12em; text-transform: uppercase; }

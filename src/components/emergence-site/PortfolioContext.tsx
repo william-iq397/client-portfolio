@@ -48,8 +48,15 @@ export function ProjectCover({ project, data, className = '' }: { project: Proje
   const url = projectCover(project, data);
   if (!url) return null;
   const asset = data.media.find(m => m.id === project.coverMediaId || m.originalUrl === url);
-  const mime = asset?.mimeType || project.media?.find(m => m.originalUrl === url)?.mimeType;
+  const ref = project.media?.find(m => m.originalUrl === url);
+  const mime = asset?.mimeType || ref?.mimeType;
+  const focal = asset?.focalPoint || ref?.focalPoint;
+  const crop = asset?.cropSettings || ref?.cropSettings;
+  const style = {
+    objectFit: crop?.objectFit || 'cover',
+    objectPosition: focal ? `${focal.x}% ${focal.y}%` : '50% 50%',
+  } as const;
   return isVideoMedia(mime, url)
-    ? <video src={url} className={className} muted playsInline preload="metadata" aria-label={project.title} />
-    : <img src={url} alt="" loading="lazy" className={className} />;
+    ? <video src={url} className={className} style={style} muted playsInline preload="metadata" aria-label={project.title} />
+    : <img src={url} alt="" loading="lazy" className={className} style={style} />;
 }

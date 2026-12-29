@@ -15,7 +15,7 @@ import {
  */
 export const EmergenceFooter: React.FC<{ shopMode?: boolean }> = ({ shopMode = false }) => {
   const { siteSettings: settings, homepageContent: home } = usePortfolio();
-  const brand = settings.studioName || settings.designerName || settings.logoText || 'Home';
+  const brand = settings.logoText || settings.studioName || settings.designerName || 'Home';
   const socials = [
     ['Instagram', settings.instagramUrl], ['Behance', settings.behanceUrl],
     ['LinkedIn', settings.linkedinUrl],

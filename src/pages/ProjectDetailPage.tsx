@@ -85,12 +85,8 @@ export const ProjectDetailPage: React.FC = () => {
         }
       }
     }
-    if (project.coverImageUrl) {
-      const coverAsset = project.coverMediaId
-        ? media.find((m) => m.id === project.coverMediaId)
-        : undefined;
-      add(project.coverImageUrl, project.title, project.subtitle, coverAsset?.mimeType);
-    }
+    const coverAsset = media.find(m => m.id === project.coverMediaId);
+    add(project.coverImageUrl || coverAsset?.originalUrl, project.title, project.subtitle, coverAsset?.mimeType);
     if (project.media && project.media.length > 0) {
       for (const ref of project.media) {
         add(ref.originalUrl, ref.alt, ref.alt, ref.mimeType);
@@ -153,6 +149,12 @@ export const ProjectDetailPage: React.FC = () => {
       </div>
     );
   }
+
+  const coverAsset = media.find(m => m.id === project.coverMediaId || m.originalUrl === project.coverImageUrl);
+  const coverUrl = project.coverImageUrl || coverAsset?.originalUrl || '';
+  const layoutUrls = new Set((project.layout || []).flatMap(block => block.images.map(image => image.url)));
+  const extraMedia = (project.media || []).filter(ref => ref.originalUrl && ref.originalUrl !== coverUrl && !layoutUrls.has(ref.originalUrl))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 
   const prevProject =
     projectIndex > 0 ? projects[projectIndex - 1] : projects[projects.length - 1];
@@ -231,7 +233,7 @@ export const ProjectDetailPage: React.FC = () => {
               {project.title}
             </h1>
 
-            {(project.subtitle || project.description || project.brief) && (
+            {(project.subtitle || project.description || project.brief || project.services?.length) && (
               <div className="pt-4 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
                 <div className="md:col-span-8 space-y-4">
                   {project.subtitle && (
@@ -251,7 +253,7 @@ export const ProjectDetailPage: React.FC = () => {
                   )}
                 </div>
 
-                {project.services.length > 0 && (
+                {Boolean(project.services?.length) && (
                   <div className="md:col-span-4 md:pl-8 md:border-l md:border-[#121212]/12 space-y-2">
                     <span className="block text-[11px] tracking-[0.22em] uppercase text-[#6E6E6E]">
                       Scope
@@ -266,37 +268,30 @@ export const ProjectDetailPage: React.FC = () => {
           </motion.div>
         </section>
 
-        {/* Project Media Blocks */}
-        {project.layout && project.layout.length > 0 ? (
-          <ProjectLayoutRenderer
-            blocks={project.layout}
-            variant="emergence"
-            onOpenImage={openLightboxByUrl}
-          />
-        ) : project.coverImageUrl ? (
+        {/* Cover and media selected in the dashboard */}
+        {coverUrl && !layoutUrls.has(coverUrl) && (
           <div className="max-w-[1220px] mx-auto px-6 sm:px-10 md:px-14 py-14 sm:py-20">
             <div className="bg-[#F4F4F4] p-3 sm:p-5">
-              {(() => {
-                const coverAsset = project.coverMediaId
-                  ? media.find((m) => m.id === project.coverMediaId)
-                  : undefined;
-                return (
-                  <EditorialImage
-                    src={project.coverImageUrl}
-                    alt={project.title}
-                    mimeType={coverAsset?.mimeType}
-                    driveFileId={coverAsset?.driveFileId}
-                    aspectRatio={project.coverAspectRatio || '16:9'}
-                    preferredWidth={1400}
-                    variant="emergence"
-                    videoInteractive
-                    onExpand={() => openLightboxByUrl(project.coverImageUrl!)}
-                  />
-                );
-              })()}
+              <EditorialImage
+                src={coverUrl} alt={project.title} mimeType={coverAsset?.mimeType}
+                driveFileId={coverAsset?.driveFileId} aspectRatio={project.coverAspectRatio || '16:9'}
+                cropSettings={coverAsset?.cropSettings} focalPoint={coverAsset?.focalPoint}
+                preferredWidth={1400} variant="emergence" videoInteractive
+                onExpand={() => openLightboxByUrl(coverUrl)}
+              />
             </div>
           </div>
-        ) : null}
+        )}
+        {project.layout?.length > 0 && (
+          <ProjectLayoutRenderer blocks={project.layout} variant="emergence" onOpenImage={openLightboxByUrl} />
+        )}
+        {extraMedia.length > 0 && <div className="max-w-[1220px] mx-auto px-6 sm:px-10 md:px-14 py-12 space-y-12">
+          {extraMedia.map(ref => <EditorialImage key={ref.id} src={ref.originalUrl}
+            alt={ref.alt || project.title} mimeType={ref.mimeType} driveFileId={ref.driveFileId}
+            aspectRatio={ref.cropSettings?.aspectRatio || 'original'} cropSettings={ref.cropSettings}
+            focalPoint={ref.focalPoint} caption={ref.alt} variant="emergence" preferredWidth={1400}
+            onExpand={() => openLightboxByUrl(ref.originalUrl)} />)}
+        </div>}
 
         {/* Minimal Prev / Next Links */}
         {projects.length > 1 && (

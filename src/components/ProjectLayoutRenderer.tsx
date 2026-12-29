@@ -17,6 +17,11 @@ const SPACING_BOTTOM_MAP: Record<SpacingScale, string> = {
   generous: 'pb-20 md:pb-28',
 };
 
+function parseObjectPosition(position?: string) {
+  const match = position?.match(/^([\d.]+)%\s+([\d.]+)%$/);
+  return match ? { x: Number(match[1]), y: Number(match[2]) } : undefined;
+}
+
 function renderImageItem(
   item: LayoutImageItem,
   idx: number,
@@ -57,7 +62,7 @@ function renderImageItem(
         customWidth={item.widthMode === 'custom' ? item.customWidth : undefined}
         customHeight={item.customHeight || undefined}
         objectFit={item.objectFit}
-        focalPoint={item.focalPoint}
+        focalPoint={item.focalPoint || parseObjectPosition(item.objectPosition)}
         cropSettings={item.cropSettings}
         caption={item.caption}
         preferredWidth={preferredWidth}
@@ -98,7 +103,8 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
         const pb = SPACING_BOTTOM_MAP[block.spacingBottom || 'standard'];
 
         return (
-          <section key={block.id} className={`${pt} ${pb} ${sectionBg}`}>
+          <section key={block.id} className={`${pt} ${pb} ${sectionBg}`}
+            style={block.background ? { backgroundColor: block.background } : undefined}>
             <div className="max-w-[1220px] mx-auto px-6 sm:px-10 md:px-14">
               {block.layoutType === 'full-width' && block.images[0] && (
                 <div>{renderImageItem(block.images[0], 0, 1400, false, onOpenImage, variant)}</div>

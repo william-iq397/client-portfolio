@@ -145,7 +145,9 @@ export function HomeHeroPage({ onStepPage }: { onStepPage: (path: string) => voi
         <img src={art(29)} alt="" />
       </motion.div>
       <motion.div className="reference-quote" style={{ opacity: quoteOpacity }}>
+        {homepageContent.heroKicker && <p className="reference-quote-kicker">{homepageContent.heroKicker}</p>}
         <h1>{homepageContent.heroHeading || siteSettings.studioName || siteSettings.designerName || 'Welcome'}</h1>
+        {homepageContent.heroSubtitle && <p>{homepageContent.heroSubtitle}</p>}
       </motion.div>
       <motion.div className="reference-vessel" style={{ y: vesselY, scale: vesselScale, opacity: vesselOpacity }} aria-hidden="true">
         <img src={art(28)} alt="" />

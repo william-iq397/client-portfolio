@@ -8,6 +8,7 @@ import {
 } from './emergenceArtifacts';
 import { StorySceneStage } from './StorySceneStage';
 import { AboutBloomScene } from './AboutBloomScene';
+import { EditorialImage } from '../EditorialImage';
 import './story-scene.css';
 
 /* =====================================================================
@@ -95,7 +96,23 @@ export const ProjectsIndexPage: React.FC<{ onStepPage?: (path: string) => void }
   onStepPage,
 }) => {
   const data = usePortfolio();
-  const items = data.projects.map(p => {
+  const [category, setCategory] = useState<string>('');
+  const selectedCategory = data.categories.find(c => c.id === category);
+  const visibleProjects = category ? data.projects.filter(p => p.categoryIds?.includes(category)) : data.projects;
+  const usedMedia = new Set<string>();
+  const mark = (value?: string) => { if (value) usedMedia.add(value); };
+  mark(data.aboutContent.portraitUrl);
+  mark(data.aboutContent.portraitMediaId);
+  mark(data.siteSettings.logoImageUrl);
+  data.projects.forEach(project => {
+    mark(project.coverImageUrl);
+    mark(project.coverMediaId);
+    project.media?.forEach(ref => { mark(ref.id); mark(ref.originalUrl); });
+    project.layout?.forEach(block => block.images.forEach(image => { mark(image.imageId); mark(image.url); }));
+  });
+  const unassignedMedia = data.media.filter(asset => asset.isPublic && asset.originalUrl &&
+    !usedMedia.has(asset.id) && !usedMedia.has(asset.originalUrl));
+  const items = visibleProjects.map(p => {
     const url = projectCover(p, data);
     return {
       id: p.id, label: p.title, path: '/work/' + encodeURIComponent(p.slug),
@@ -106,7 +123,15 @@ export const ProjectsIndexPage: React.FC<{ onStepPage?: (path: string) => void }
 
   return (
     <section className="min-h-screen bg-[#E4E4E4] pt-24 sm:pt-28 pb-28 sm:pb-36 px-6 flex flex-col items-center">
-      {data.homepageContent.workTitle && <h1 className="mb-12 text-2xl font-light">{data.homepageContent.workTitle}</h1>}
+      {data.homepageContent.workKicker && <p className="mb-3 text-sm tracking-[.12em] uppercase">{data.homepageContent.workKicker}</p>}
+      <h1 className="mb-6 text-2xl font-light">{data.homepageContent.workTitle || 'Projects'}</h1>
+      {data.categories.length > 0 && <nav aria-label="Project categories" className="flex flex-wrap justify-center gap-2 mb-10 max-w-2xl">
+        <button type="button" aria-pressed={!category} onClick={() => setCategory('')}
+          className={'px-3 py-1.5 text-sm border border-[#121212]/25 ' + (!category ? 'bg-[#121212] text-white' : '')}>All</button>
+        {data.categories.map(c => <button key={c.id} type="button" aria-pressed={category === c.id}
+          onClick={() => setCategory(c.id)} className={'px-3 py-1.5 text-sm border border-[#121212]/25 ' + (category === c.id ? 'bg-[#121212] text-white' : '')}>{c.name}</button>)}
+      </nav>}
+      {selectedCategory?.description && <p className="mb-8 max-w-xl text-center text-sm">{selectedCategory.description}</p>}
       <div className="flex flex-col items-center gap-14 sm:gap-16">
         {!items.length && <p>No published projects yet.</p>}
         {items.map((item, idx) => (
@@ -130,6 +155,15 @@ export const ProjectsIndexPage: React.FC<{ onStepPage?: (path: string) => void }
           </motion.button>
         ))}
       </div>
+      {!category && unassignedMedia.length > 0 && <section className="w-full max-w-5xl mt-20">
+        <h2 className="text-2xl font-light mb-8">Media</h2>
+        <div className="grid sm:grid-cols-2 gap-8">
+          {unassignedMedia.map(asset => <EditorialImage key={asset.id} src={asset.originalUrl}
+            alt={asset.alt || asset.fileName} mimeType={asset.mimeType} driveFileId={asset.driveFileId}
+            aspectRatio={asset.cropSettings?.aspectRatio || 'original'} cropSettings={asset.cropSettings}
+            focalPoint={asset.focalPoint} caption={asset.alt} variant="emergence" />)}
+        </div>
+      </section>}
     </section>
   );
 };
