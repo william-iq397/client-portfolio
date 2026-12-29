@@ -1,32 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { usePortfolio, projectCover, ProjectCover } from './PortfolioContext';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
-  ARMY_BOOKS_ESSAY,
-  ARMY_BOOKS_SLIDES,
-  DIGITAL_ART_SERIES,
-  EMERGENCE_MEDIA,
-  ILLUSTRATED_STORIES,
-  STORY_PARAGRAPHS,
-  TAPESTRY_COLLECTION,
-  type SlideFrame,
-} from './emergenceData';
-import {
-  BloomingLotusPetalSet,
-  CheckerStamp,
-  DarkOrbArtifact,
-  FacesRingArtifact,
-  HollowSquareStamp,
-  NomenDeviceArtifact,
-  PixelCrossStamp,
-  RisingLotusSeed,
-  StoryCheckeredStage,
+  BloomingLotusPetalSet, CheckerStamp, DarkOrbArtifact, HollowSquareStamp,
+  NomenDeviceArtifact, PixelCrossStamp, RisingLotusSeed, StoryCheckeredStage,
 } from './emergenceArtifacts';
-import { FramedSlideshow } from './FramedSlideshow';
-import {
-  EmergenceLightbox,
-  type EmergenceLightboxSlide,
-} from '../emergence/EmergenceLightbox';
 
 /* =====================================================================
    PAGE 2: /story — Exact recreation of video 0:18 -> 0:33
@@ -34,6 +13,8 @@ import {
    and sticky bottom checkered floor with gliding stag silhouettes.
    ===================================================================== */
 export const StoryPage: React.FC = () => {
+  const { homepageContent: home, aboutContent: about, siteSettings: settings } = usePortfolio();
+  const paragraphs = [home.philosophyStatement, home.aboutPreviewBody, about.philosophy].filter((text): text is string => Boolean(text)).flatMap(text => text.split(/\n+/).filter(Boolean));
   const containerRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -73,15 +54,15 @@ export const StoryPage: React.FC = () => {
       <div className="relative z-10 max-w-2xl mx-auto px-6 sm:px-10 space-y-6">
         <div className="space-y-4 pb-6">
           <h1 className="text-2xl sm:text-3xl font-light tracking-[0.22em] uppercase text-[#121212]">
-            EMERGENCE
+            {settings.studioName || settings.designerName || "Story"}
           </h1>
           <p className="text-sm sm:text-base font-light tracking-[0.04em] text-[#222222]">
-            The Story of Entering the World of Emergence
+            {home.philosophyLabel || home.aboutPreviewHeading || "Story"}
           </p>
         </div>
 
         <div className="space-y-5">
-          {STORY_PARAGRAPHS.map((para, idx) => (
+          {paragraphs.map((para, idx) => (
             <React.Fragment key={idx}>
               <motion.p
                 initial={{ opacity: 0, y: 10 }}
@@ -92,7 +73,7 @@ export const StoryPage: React.FC = () => {
               >
                 {para}
               </motion.p>
-              {idx === 7 && (
+              {idx === Math.floor(paragraphs.length / 2) && (
                 <motion.div
                   style={{ y: inlineOrbY }}
                   initial={{ opacity: 0, scale: 0.9 }}
@@ -123,69 +104,21 @@ export const StoryPage: React.FC = () => {
 export const ProjectsIndexPage: React.FC<{ onStepPage?: (path: string) => void }> = ({
   onStepPage,
 }) => {
-  const items = [
-    {
-      id: 'nomen',
-      label: 'NOMEN device',
-      path: '/digital-art',
-      visual: <NomenDeviceArtifact className="w-28 h-28 sm:w-32 sm:h-32" />,
-    },
-    {
-      id: 'rug',
-      label: 'emergence rug',
-      path: '/rug',
-      visual: <FacesRingArtifact className="w-24 h-24 sm:w-28 sm:h-28" />,
-    },
-    {
-      id: 'army-books',
-      label: 'army books',
-      path: '/army-books',
-      visual: (
-        <div className="w-24 h-24 sm:w-28 sm:h-28 overflow-hidden bg-[#1A1A1A]">
-          <img
-            src={EMERGENCE_MEDIA.armySketchbook}
-            alt="Army books"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover grayscale contrast-[1.22] brightness-[0.82]"
-          />
-        </div>
-      ),
-    },
-    {
-      id: 'digital-art',
-      label: 'digital art',
-      path: '/digital-art',
-      visual: (
-        <div className="w-24 h-24 sm:w-28 sm:h-28 overflow-hidden bg-[#2A2A2A]">
-          <img
-            src={EMERGENCE_MEDIA.digitalPlate}
-            alt="Digital art"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center scale-[1.55] grayscale contrast-[1.15]"
-          />
-        </div>
-      ),
-    },
-    {
-      id: 'stories',
-      label: 'stories',
-      path: '/stories',
-      visual: (
-        <div className="w-24 h-24 sm:w-28 sm:h-28 overflow-hidden bg-[#E9E7DF]">
-          <img
-            src={EMERGENCE_MEDIA.heroScene}
-            alt="Stories"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-[18%_52%] scale-[1.6] grayscale contrast-[1.1]"
-          />
-        </div>
-      ),
-    },
-  ];
+  const data = usePortfolio();
+  const items = data.projects.map(p => {
+    const url = projectCover(p, data);
+    return {
+      id: p.id, label: p.title, path: '/work/' + encodeURIComponent(p.slug),
+      visual: url ? <ProjectCover project={p} data={data} className="w-24 h-24 sm:w-28 sm:h-28 object-cover" /> :
+        <NomenDeviceArtifact className="w-24 h-24 sm:w-28 sm:h-28" />
+    };
+  });
 
   return (
     <section className="min-h-screen bg-[#E4E4E4] pt-24 sm:pt-28 pb-28 sm:pb-36 px-6 flex flex-col items-center">
+      {data.homepageContent.workTitle && <h1 className="mb-12 text-2xl font-light">{data.homepageContent.workTitle}</h1>}
       <div className="flex flex-col items-center gap-14 sm:gap-16">
+        {!items.length && <p>No published projects yet.</p>}
         {items.map((item, idx) => (
           <motion.button
             key={item.id}
@@ -278,7 +211,11 @@ const ShopStampParallax: React.FC<{
    -> Full-bleed grayscale photography bands with scroll-linked stamp
    parallax -> Exhibition slideshow poster directly into #000000 footer.
    ===================================================================== */
-export const ShopPage: React.FC = () => {
+export const ShopPage: React.FC<{ onStepPage: (path: string) => void }> = ({ onStepPage }) => {
+  const data = usePortfolio();
+  const shopIds = data.categories.filter(c => /shop|store/i.test(c.slug + ' ' + c.name)).map(c => c.id);
+  const shopProjects = data.projects.filter(p => p.categoryIds?.some(id => shopIds.includes(id)));
+  const shopImages = shopProjects.map(p => ({ id: p.id, src: projectCover(p, data), alt: p.title })).filter(p => p.src);
   const gapRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress: gapProgress } = useScroll({
     target: gapRef,
@@ -287,57 +224,16 @@ export const ShopPage: React.FC = () => {
   const gapCrossY = useTransform(gapProgress, [0, 1], [36, -54]);
   const gapCrossRotate = useTransform(gapProgress, [0, 1], [0, 90]);
 
-  const posterSlides = useMemo<SlideFrame[]>(
-    () => [
-      {
-        id: 'ep-1',
-        src: EMERGENCE_MEDIA.shopScarf,
-        alt: 'Exhibition Collection Emergence scarf',
-        objectPosition: '50% 50%',
-      },
-      {
-        id: 'ep-2',
-        src: EMERGENCE_MEDIA.rugCollector,
-        alt: 'Portrait of the Collector tapestry',
-        objectPosition: '50% 45%',
-      },
-      {
-        id: 'ep-3',
-        src: EMERGENCE_MEDIA.rugArchitect,
-        alt: 'The Old Architect tapestry',
-        objectPosition: '50% 45%',
-      },
-      {
-        id: 'ep-4',
-        src: EMERGENCE_MEDIA.heroScene,
-        alt: 'Sanctuary arch engraving',
-        objectPosition: '50% 50%',
-      },
-    ],
-    []
-  );
-
+  const posterSlides = shopImages;
   const [posterIdx, setPosterIdx] = useState(0);
-  const currentPoster = posterSlides[posterIdx];
+  const currentPoster = posterSlides[posterIdx % Math.max(1, posterSlides.length)];
 
   return (
     <div className="bg-[#E4E4E4] text-[#121212]">
       {/* Opening collaboration statement (0:53 in video) */}
       <section className="max-w-lg mx-auto px-6 pt-28 sm:pt-32 pb-16">
         <p className="font-emergence text-sm sm:text-[15px] font-light leading-[1.78] text-[#1F1F1F]">
-          We are excited to present our collaboration with{' '}
-          <a
-            href="https://www.instagram.com/berq_studio/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-4 hover:opacity-60 transition-opacity"
-          >
-            @berq_studio
-          </a>{' '}
-          — a collection inspired by cosmic adventures and the endless pursuit of the unknown.
-          Emergence tells the story of brave explorers traveling to mysterious planets, uncovering
-          rare artifacts, and creating legends of new worlds. This collection feels like a living
-          fantasy, capturing the essence of being a hero in a cosmic saga.
+          {data.categories.filter(c => shopIds.includes(c.id)).map(c => c.description).filter(Boolean).join(' ' ) || 'Shop'}
         </p>
       </section>
 
@@ -356,9 +252,9 @@ export const ShopPage: React.FC = () => {
       </div>
 
       {/* Band 1: Full-bleed grayscale photography + scroll-parallax pixel cross & checker (1:05–1:08) */}
-      <ParallaxShopBand
-        src={EMERGENCE_MEDIA.shopScarf}
-        alt="Monochrome jacquard knit scarf collaboration"
+      {shopImages[0] && <ParallaxShopBand
+        src={shopImages[0].src}
+        alt={shopImages[0].alt}
         bgClass="bg-[#262626]"
         contrastClass="contrast-[1.08]"
       >
@@ -380,12 +276,12 @@ export const ShopPage: React.FC = () => {
             </ShopStampParallax>
           </>
         )}
-      </ParallaxShopBand>
+      </ParallaxShopBand>}
 
       {/* Band 2: Full-bleed rug woven detail + scroll-parallax hollow square & cross (1:09–1:12) */}
-      <ParallaxShopBand
-        src={EMERGENCE_MEDIA.rugCollector}
-        alt="Woven tapestry exhibition detail"
+      {shopImages[1] && <ParallaxShopBand
+        src={shopImages[1].src}
+        alt={shopImages[1].alt}
         bgClass="bg-[#1F1F1F]"
         contrastClass="contrast-[1.12]"
       >
@@ -407,10 +303,10 @@ export const ShopPage: React.FC = () => {
             </ShopStampParallax>
           </>
         )}
-      </ParallaxShopBand>
+      </ParallaxShopBand>}
 
       {/* Band 3: Exhibition Collection Poster Slideshow flowing straight into #000000 footer (1:13 -> 1:14) */}
-      <section className="relative w-full h-[80vh] sm:h-[90vh] overflow-hidden bg-[#181818]">
+      {currentPoster && <section className="relative w-full h-[80vh] sm:h-[90vh] overflow-hidden bg-[#181818]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.img
             key={currentPoster.id}
@@ -433,11 +329,14 @@ export const ShopPage: React.FC = () => {
                 Exhibition Collection
               </p>
               <h2 className="text-2xl sm:text-4xl font-semibold tracking-[0.06em] uppercase mt-1">
-                &ldquo;EMERGENCE&rdquo;
+                <button type="button" className="pointer-events-auto cursor-pointer" onClick={() => {
+                  const project = shopProjects.find(p => p.id === currentPoster.id);
+                  if (project) onStepPage('/work/' + encodeURIComponent(project.slug));
+                }}>{currentPoster.alt}</button>
               </h2>
             </div>
             <p className="text-[10px] sm:text-xs font-light tracking-[0.22em] uppercase opacity-90 whitespace-nowrap pt-1">
-              XOROMAT + BERQ
+              {data.siteSettings.studioName}
             </p>
           </div>
         </div>
@@ -466,23 +365,25 @@ export const ShopPage: React.FC = () => {
             >
               <ArrowRight className="w-5 h-5 stroke-[1.5]" />
             </button>
-            <a
-              href="mailto:emergenceeproject@gmail.com?subject=Exhibition%20Collection%20Inquiry"
+            {data.siteSettings.email && <a
+              href={'mailto:' + data.siteSettings.email}
               className="hidden sm:inline-block absolute right-0 text-[11px] font-light tracking-[0.22em] uppercase text-white/85 hover:text-white underline underline-offset-4 transition-colors"
             >
               Inquire
-            </a>
+            </a>}
           </div>
           <div className="sm:hidden mt-3 text-center">
-            <a
-              href="mailto:emergenceeproject@gmail.com?subject=Exhibition%20Collection%20Inquiry"
+            {data.siteSettings.email && <a
+              href={'mailto:' + data.siteSettings.email}
               className="text-[11px] font-light tracking-[0.22em] uppercase text-white/85 hover:text-white underline underline-offset-4"
             >
               Inquire
-            </a>
+            </a>}
           </div>
         </div>
-      </section>
+      </section>}
+      {!currentPoster && <p className="px-6 pb-16 text-center">No shop projects have been published yet.</p>}
+      {!currentPoster && shopProjects.map(p => <button key={p.id} type="button" onClick={() => onStepPage('/work/' + encodeURIComponent(p.slug))} className="underline cursor-pointer">{p.title}</button>)}
     </div>
   );
 };
@@ -495,6 +396,8 @@ export const ShopPage: React.FC = () => {
    Click the seed or petals to replay the bloom.
    ===================================================================== */
 export const AboutPage: React.FC = () => {
+  const { aboutContent: about, siteSettings: settings, media } = usePortfolio();
+  const portrait = about.portraitUrl || media.find(m => m.id === about.portraitMediaId)?.originalUrl;
   const [opened, setOpened] = useState(false);
   const replayTimerRef = useRef<number | null>(null);
 
@@ -539,36 +442,21 @@ export const AboutPage: React.FC = () => {
         className="relative z-20 max-w-md text-left space-y-5 px-2 -mt-2 sm:-mt-4"
       >
         <h1 className="text-sm sm:text-base font-light tracking-[0.26em] uppercase text-[#4F4F4F]">
-          ABOUT
+          {about.sectionKicker || 'About'}
         </h1>
-        <p className="font-emergence text-[13px] sm:text-[15px] font-light leading-[1.78] text-[#222222]">
-          Khoren Matevosyan is a visual artist and art director, born in 1995 in Yerevan, Armenia.
-          He works across sculpture, digital media, illustration, and interactive art.
-        </p>
-        <p className="font-emergence text-[13px] sm:text-[15px] font-light leading-[1.78] text-[#222222]">
-          His practice explores human perception, the individual’s relationship with society, and
-          the limits of understanding. Through diagrams, symbols, fictional systems, and
-          transcendental imagery, he attempts to examine and visually organize experiences that are
-          difficult to explain through language.
-        </p>
-        <div className="pt-2 space-y-1 text-[13px] sm:text-sm font-light text-[#2B2B2B]">
-          <p>
-            Instagram ·{' '}
-            <a
-              href="https://www.instagram.com/xoromat/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="emergence-link"
-            >
-              @xoromat
-            </a>
-          </p>
-          <p>
-            Email ·{' '}
-            <a href="mailto:xoromlidaf@gmail.com" className="emergence-link">
-              xoromlidaf@gmail.com
-            </a>
-          </p>
+        {about.headline && <h2 className="text-2xl font-light">{about.headline}</h2>}
+        {portrait && <img src={portrait} alt={settings.designerName || 'Portrait'} className="w-full max-h-80 object-cover" />}
+        {[about.biography, about.philosophy].filter(Boolean).map((text, i) =>
+          <p key={i} className="font-emergence text-[13px] sm:text-[15px] font-light leading-[1.78]">{text}</p>)}
+        {Boolean(about.experience?.length) && <div><h3>Experience</h3>{about.experience.map(e =>
+          <p key={e.id}>{[e.period, e.role, e.studio, e.location].filter(Boolean).join(' · ')}</p>)}</div>}
+        {([['Skills', about.skills], ['Tools', about.tools], ['Clients', about.clients]] as const).map(([label, values]) =>
+          Boolean(values?.length) && <div key={label}><h3>{label}</h3><p>{values.join(' · ')}</p></div>)}
+        <div className="pt-2 space-y-1 text-[13px] sm:text-sm font-light">
+          {settings.instagramUrl && <p><a href={settings.instagramUrl} className="emergence-link">Instagram</a></p>}
+          {settings.email && <p><a href={'mailto:' + settings.email} className="emergence-link">{settings.email}</a></p>}
+          {settings.behanceUrl && <p><a href={settings.behanceUrl} className="emergence-link">Behance</a></p>}
+          {settings.linkedinUrl && <p><a href={settings.linkedinUrl} className="emergence-link">LinkedIn</a></p>}
         </div>
       </motion.div>
 
@@ -583,256 +471,6 @@ export const AboutPage: React.FC = () => {
       >
         <BloomingLotusPetalSet opened={opened} />
       </motion.button>
-    </section>
-  );
-};
-
-/* =====================================================================
-   PAGE 3: /rug — Emergence Tapestries Exhibition
-   ===================================================================== */
-export const RugPage: React.FC = () => {
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-
-  const slides: EmergenceLightboxSlide[] = useMemo(
-    () =>
-      TAPESTRY_COLLECTION.map((t) => ({
-        url: t.image,
-        alt: t.title,
-        caption: `${t.title} — ${t.materials} (${t.dimensions})`,
-      })),
-    []
-  );
-
-  return (
-    <section className="max-w-[1220px] mx-auto px-6 sm:px-10 md:px-14 pt-24 pb-20">
-      <div className="space-y-4 pb-12 border-b border-[#121212]/12 max-w-2xl">
-        <h1 className="text-3xl sm:text-5xl font-extralight tracking-[0.08em] uppercase text-[#121212]">
-          Emergence Rug
-        </h1>
-        <p className="text-sm sm:text-base font-light leading-[1.85] text-[#3A3A3A]">
-          Mechanical-knit monochrome tapestries woven in collaboration with Vajrapar Studio.
-        </p>
-      </div>
-
-      <div className="pt-14 sm:pt-20 space-y-24 sm:space-y-32">
-        {TAPESTRY_COLLECTION.map((item, idx) => (
-          <motion.article
-            key={item.id}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.14 }}
-            transition={{ duration: 0.55 }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center"
-          >
-            <div className={`lg:col-span-7 ${idx % 2 === 1 ? 'lg:order-2' : 'lg:order-1'}`}>
-              <button
-                type="button"
-                onClick={() => setLightboxIdx(idx)}
-                className="w-full block bg-[#F4F4F4] p-3 sm:p-5 cursor-zoom-in transition-colors hover:bg-[#FFFFFF]"
-              >
-                <div className="aspect-[4/3] w-full overflow-hidden bg-[#DCDCDC]">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    style={{
-                      objectPosition: item.objectPosition || '50% 50%',
-                      transform:
-                        item.scale && item.scale !== 1 ? `scale(${item.scale})` : undefined,
-                    }}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </button>
-            </div>
-
-            <div
-              className={`lg:col-span-5 space-y-5 ${
-                idx % 2 === 1 ? 'lg:order-1' : 'lg:order-2'
-              }`}
-            >
-              <h2 className="text-2xl sm:text-3xl font-light text-[#121212] leading-[1.25]">
-                {item.title}
-              </h2>
-              <p className="text-sm font-light leading-[1.85] text-[#3A3A3A]">
-                {item.description}
-              </p>
-              <div className="pt-2 space-y-2 text-xs sm:text-sm font-light text-[#2B2B2B]">
-                {[
-                  ['Date', item.date],
-                  ['Materials', item.materials],
-                  ['Dimensions', item.dimensions],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-baseline gap-2">
-                    <span className="text-[#4F4F4F] shrink-0">{label}</span>
-                    <span aria-hidden="true" className="flex-1 border-b border-dotted border-[#121212]/35 mb-1" />
-                    <span className="tabular-nums text-[#121212] shrink-0">{value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.article>
-        ))}
-      </div>
-
-      <EmergenceLightbox
-        slides={slides}
-        activeIndex={lightboxIdx}
-        onClose={() => setLightboxIdx(null)}
-        onChangeIndex={setLightboxIdx}
-      />
-    </section>
-  );
-};
-
-/* =====================================================================
-   PAGE 7: /army-books — Seven Army Sketchbooks (2018–2020)
-   ===================================================================== */
-export const ArmyBooksPage: React.FC = () => {
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const lbSlides: EmergenceLightboxSlide[] = useMemo(
-    () => ARMY_BOOKS_SLIDES.map((s) => ({ url: s.src, alt: s.alt, caption: s.caption })),
-    []
-  );
-
-  return (
-    <section className="max-w-[1160px] mx-auto px-6 sm:px-10 md:px-14 pt-24 pb-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-        <div className="lg:col-span-5 space-y-6">
-          <div className="space-y-2 pb-5 border-b border-[#121212]/12">
-            <p className="text-[11px] font-light tracking-[0.26em] uppercase text-[#6E6E6E]">
-              Seven Army Sketchbooks · 2018–2020
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-extralight leading-[1.2] text-[#121212]">
-              Illustrations from the Fourth Book
-            </h1>
-          </div>
-          <div className="space-y-5 text-sm sm:text-base font-light leading-[1.9] text-[#2B2B2B]">
-            {ARMY_BOOKS_ESSAY.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-        </div>
-        <div className="lg:col-span-7">
-          <FramedSlideshow
-            slides={ARMY_BOOKS_SLIDES}
-            title="Fourth Book"
-            onInspect={(_, idx) => setLightboxIdx(idx)}
-          />
-        </div>
-      </div>
-
-      <EmergenceLightbox
-        slides={lbSlides}
-        activeIndex={lightboxIdx}
-        onClose={() => setLightboxIdx(null)}
-        onChangeIndex={setLightboxIdx}
-      />
-    </section>
-  );
-};
-
-/* =====================================================================
-   PAGE 8: /stories — Illustrated Story Cycles
-   ===================================================================== */
-export const StoriesPage: React.FC = () => {
-  const [lbSlides, setLbSlides] = useState<EmergenceLightboxSlide[]>([]);
-  const [lbIdx, setLbIdx] = useState<number | null>(null);
-
-  const openSlides = (slides: SlideFrame[], start: number) => {
-    setLbSlides(slides.map((s) => ({ url: s.src, alt: s.alt, caption: s.caption })));
-    setLbIdx(start);
-  };
-
-  return (
-    <section className="max-w-[1220px] mx-auto px-6 sm:px-10 md:px-14 pt-24 pb-20">
-      <div className="space-y-3 pb-12 border-b border-[#121212]/12">
-        <h1 className="text-4xl sm:text-5xl font-extralight tracking-[0.08em] uppercase text-[#121212]">
-          Stories
-        </h1>
-      </div>
-
-      <div className="pt-14 sm:pt-20 space-y-24">
-        {ILLUSTRATED_STORIES.map((chapter, idx) => (
-          <article
-            key={chapter.id}
-            className={idx % 2 === 0 ? 'w-full lg:w-[82%]' : 'w-full lg:w-[78%] lg:ml-auto'}
-          >
-            <div className="space-y-1.5 pb-4">
-              <h2 className="text-2xl sm:text-3xl font-light text-[#121212]">{chapter.title}</h2>
-              <p className="text-xs sm:text-sm font-light italic text-[#4F4F4F]">
-                {chapter.subtitle}
-              </p>
-            </div>
-            <FramedSlideshow
-              slides={chapter.slides}
-              aspectClass="aspect-[16/10]"
-              onInspect={(_, slideIdx) => openSlides(chapter.slides, slideIdx)}
-            />
-          </article>
-        ))}
-      </div>
-
-      <EmergenceLightbox
-        slides={lbSlides}
-        activeIndex={lbIdx}
-        onClose={() => setLbIdx(null)}
-        onChangeIndex={setLbIdx}
-      />
-    </section>
-  );
-};
-
-/* =====================================================================
-   PAGE 9: /digital-art — Archival Digital Plates
-   ===================================================================== */
-export const DigitalArtPage: React.FC = () => {
-  const [lbSlides, setLbSlides] = useState<EmergenceLightboxSlide[]>([]);
-  const [lbIdx, setLbIdx] = useState<number | null>(null);
-
-  const openSlides = (slides: SlideFrame[], start: number) => {
-    setLbSlides(slides.map((s) => ({ url: s.src, alt: s.alt, caption: s.caption })));
-    setLbIdx(start);
-  };
-
-  return (
-    <section className="max-w-[1220px] mx-auto px-6 sm:px-10 md:px-14 pt-24 pb-20">
-      <div className="space-y-3 pb-12 border-b border-[#121212]/12">
-        <h1 className="text-4xl sm:text-5xl font-extralight tracking-[0.08em] uppercase text-[#121212]">
-          Digital Art
-        </h1>
-      </div>
-
-      <div className="pt-14 sm:pt-20 space-y-24">
-        {DIGITAL_ART_SERIES.map((series, idx) => (
-          <article
-            key={series.id}
-            className={
-              idx % 2 === 0 ? 'w-full lg:w-[80%] mx-auto' : 'w-full lg:w-[74%] lg:mr-auto'
-            }
-          >
-            <div className="flex items-baseline justify-between gap-4 pb-4">
-              <div>
-                <h2 className="text-xl sm:text-3xl font-light text-[#121212]">{series.title}</h2>
-                <p className="text-xs font-light text-[#4F4F4F]">{series.medium}</p>
-              </div>
-              <span className="text-xs tabular-nums text-[#6E6E6E]">{series.year}</span>
-            </div>
-            <FramedSlideshow
-              slides={series.slides}
-              onInspect={(_, slideIdx) => openSlides(series.slides, slideIdx)}
-            />
-          </article>
-        ))}
-      </div>
-
-      <EmergenceLightbox
-        slides={lbSlides}
-        activeIndex={lbIdx}
-        onClose={() => setLbIdx(null)}
-        onChangeIndex={setLbIdx}
-      />
     </section>
   );
 };

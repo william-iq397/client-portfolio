@@ -1,10 +1,10 @@
+import { usePortfolio } from './PortfolioContext';
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Instagram, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { EMERGENCE_PAGES } from './emergenceData';
 import {
   DarkOrbArtifact,
-  EmStampBadge,
   FacetedStarArtifact,
   ObsidianLensArtifact,
   SpikyStarArtifact,
@@ -13,83 +13,31 @@ import {
 /**
  * Pure black (#000000) Emergence footer matching the video (0:43, 1:14).
  */
-export const EmergenceFooter: React.FC<{ shopMode?: boolean }> = ({ shopMode = false }) => (
-  <footer className="relative z-30 w-full bg-[#000000] text-[#F4F4F4] font-emergence py-16 sm:py-24 px-6 sm:px-10 md:px-14">
-    <div className="max-w-[1160px] mx-auto space-y-10">
-      {shopMode ? (
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-14 sm:gap-24 py-6">
-          <div className="flex flex-col items-center gap-3">
-            <EmStampBadge variant="bowl" className="w-20 h-20" />
-            <span className="text-xs font-light tracking-[0.18em] text-[#E4E4E4]">xoromat</span>
-            <a
-              href="https://www.instagram.com/xoromat/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="xoromat Instagram"
-              className="text-[#E4E4E4]/80 hover:text-white transition-colors"
-            >
-              <Instagram className="w-4 h-4 stroke-[1.4]" />
-            </a>
-          </div>
-          <div className="flex flex-col items-center gap-3">
-            <EmStampBadge variant="berq" className="w-20 h-20" />
-            <span className="text-xs font-light tracking-[0.18em] text-[#E4E4E4]">BERQ studio</span>
-            <a
-              href="https://www.instagram.com/berq_studio/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="berq_studio Instagram"
-              className="text-[#E4E4E4]/80 hover:text-white transition-colors"
-            >
-              <Instagram className="w-4 h-4 stroke-[1.4]" />
-            </a>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6 max-w-sm">
-          <p className="text-2xl sm:text-3xl font-light tracking-[0.22em] uppercase text-[#FFFFFF]">
-            EMERGENCE
-          </p>
-          <p className="text-sm font-light leading-[1.8] text-[#D8D8D8]">
-            If you need to contact us, you can write here.
-          </p>
-          <p>
-            <a
-              href="mailto:emergenceeproject@gmail.com"
-              className="emergence-link text-sm font-light tracking-[0.04em] text-[#FFFFFF]"
-            >
-              emergenceeproject@gmail.com
-            </a>
-          </p>
-
-          <div className="pt-4 space-y-3">
-            <EmStampBadge variant="bowl" className="w-20 h-20" />
-            <div className="space-y-1 text-xs font-light text-[#E4E4E4]">
-              <p className="tracking-[0.1em]">xoromat</p>
-              <p>
-                <a
-                  href="mailto:xoromlidaf@gmail.com"
-                  className="emergence-link text-[#D4D4D4] hover:text-white"
-                >
-                  xoromlidaf@gmail.com
-                </a>
-              </p>
-              <a
-                href="https://www.instagram.com/xoromat/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="inline-flex pt-2 text-[#E4E4E4] hover:opacity-65 transition-opacity"
-              >
-                <Instagram className="w-5 h-5 stroke-[1.4]" />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
+export const EmergenceFooter: React.FC<{ shopMode?: boolean }> = ({ shopMode = false }) => {
+  const { siteSettings: settings, homepageContent: home } = usePortfolio();
+  const brand = settings.studioName || settings.designerName || settings.logoText || 'Home';
+  const socials = [
+    ['Instagram', settings.instagramUrl], ['Behance', settings.behanceUrl],
+    ['LinkedIn', settings.linkedinUrl],
+    ['WhatsApp', settings.whatsapp ? 'https://wa.me/' + settings.whatsapp.replace(/\D/g, '') : ''],
+  ];
+  return <footer className="relative z-30 w-full bg-[#000000] text-[#F4F4F4] font-emergence py-16 sm:py-24 px-6 sm:px-10 md:px-14">
+    <div className={shopMode ? 'max-w-[1160px] mx-auto space-y-6 text-center' : 'max-w-sm space-y-6'}>
+      {settings.logoImageUrl && <img src={settings.logoImageUrl} alt="" className="w-16 h-16 object-contain" />}
+      <p className="text-2xl sm:text-3xl font-light tracking-[0.22em] uppercase text-white">{brand}</p>
+      {home.contactHeading && <h2 className="text-xl font-light">{home.contactHeading}</h2>}
+      {home.contactSubcopy && <p className="text-sm font-light leading-[1.8] text-[#D8D8D8]">{home.contactSubcopy}</p>}
+      {home.contactAvailability && <p className="text-sm">{home.contactAvailability}</p>}
+      {settings.email && <p><a className="emergence-link text-sm" href={'mailto:' + settings.email}>{settings.email}</a></p>}
+      {settings.phone && <p><a className="emergence-link text-sm" href={'tel:' + settings.phone}>{settings.phone}</a></p>}
+      {settings.location && <p className="text-sm">{settings.location}</p>}
+      <div className="flex flex-wrap gap-4 text-sm">
+        {socials.map(([label, url]) => url ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="emergence-link">{label}</a> : null)}
+      </div>
+      {settings.footerNote && <p className="text-xs text-[#D8D8D8]">{settings.footerNote}</p>}
     </div>
-  </footer>
-);
+  </footer>;
+};
 
 interface EmergencePageShellProps {
   pageNum: number;

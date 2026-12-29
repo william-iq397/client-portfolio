@@ -1,3 +1,6 @@
+import { HomeDashboardSections } from './HomeDashboardSections';
+import { CollectionPage } from './CollectionPage';
+import { PortfolioProvider, usePortfolio } from './PortfolioContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -8,12 +11,8 @@ import { HomeHeroPage } from './HomeHeroPage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import {
   AboutPage,
-  ArmyBooksPage,
-  DigitalArtPage,
   ProjectsIndexPage,
-  RugPage,
   ShopPage,
-  StoriesPage,
   StoryPage,
 } from './InteriorPages';
 
@@ -21,7 +20,12 @@ import {
  * Video-faithful page transition orchestrator:
  * Brief dark blink (~160ms) -> #E4E4E4 rotating crescent loader (~340ms) -> smooth page reveal.
  */
-export const EmergenceExperience: React.FC = () => {
+export const EmergenceExperience: React.FC = () => (
+  <PortfolioProvider><ExperienceRoutes /></PortfolioProvider>
+);
+
+const ExperienceRoutes: React.FC = () => {
+  const { siteSettings } = usePortfolio();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -33,9 +37,9 @@ export const EmergenceExperience: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    document.title =
-      currentPage.pageNum === 1 ? 'Emergence' : `${currentPage.title} — Emergence`;
-  }, [currentPage.pageNum, currentPage.title]);
+    const brand = siteSettings.seoTitle || siteSettings.studioName || siteSettings.designerName || 'Home';
+    document.title = currentPage.pageNum === 1 ? brand : currentPage.title + ' — ' + brand;
+  }, [currentPage.pageNum, currentPage.title, siteSettings]);
 
   useEffect(() => {
     return () => {
@@ -72,10 +76,11 @@ export const EmergenceExperience: React.FC = () => {
             <EmergencePageShell
               pageNum={1}
               showHeader={false}
-              showFooter={false}
+              showFooter={true}
               onStepPage={handleStepPage}
             >
               <HomeHeroPage onStepPage={handleStepPage} />
+              <HomeDashboardSections />
             </EmergencePageShell>
           }
         />
@@ -91,7 +96,7 @@ export const EmergenceExperience: React.FC = () => {
           path="/rug"
           element={
             <EmergencePageShell pageNum={3} onStepPage={handleStepPage}>
-              <RugPage />
+              <CollectionPage category="rug" onStepPage={handleStepPage} />
             </EmergencePageShell>
           }
         />
@@ -99,7 +104,7 @@ export const EmergenceExperience: React.FC = () => {
           path="/shop"
           element={
             <EmergencePageShell pageNum={4} shopFooter onStepPage={handleStepPage}>
-              <ShopPage />
+              <ShopPage onStepPage={handleStepPage} />
             </EmergencePageShell>
           }
         />
@@ -123,7 +128,7 @@ export const EmergenceExperience: React.FC = () => {
           path="/army-books"
           element={
             <EmergencePageShell pageNum={7} onStepPage={handleStepPage}>
-              <ArmyBooksPage />
+              <CollectionPage category="army-books" onStepPage={handleStepPage} />
             </EmergencePageShell>
           }
         />
@@ -131,7 +136,7 @@ export const EmergenceExperience: React.FC = () => {
           path="/stories"
           element={
             <EmergencePageShell pageNum={8} onStepPage={handleStepPage}>
-              <StoriesPage />
+              <CollectionPage category="stories" onStepPage={handleStepPage} />
             </EmergencePageShell>
           }
         />
@@ -139,7 +144,7 @@ export const EmergenceExperience: React.FC = () => {
           path="/digital-art"
           element={
             <EmergencePageShell pageNum={9} onStepPage={handleStepPage}>
-              <DigitalArtPage />
+              <CollectionPage category="digital-art" onStepPage={handleStepPage} />
             </EmergencePageShell>
           }
         />

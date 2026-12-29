@@ -1,3 +1,4 @@
+import { usePortfolio } from './PortfolioContext';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence,
@@ -69,6 +70,7 @@ const NAV_ARTIFACTS = [
  * veil clears behind the rising/sinking bowl.
  */
 export const HomeHeroPage: React.FC<HomeHeroPageProps> = ({ onStepPage }) => {
+  const { homepageContent, siteSettings } = usePortfolio();
   const stageRef = useRef<HTMLDivElement>(null);
   const [introDone, setIntroDone] = useState(false);
 
@@ -160,7 +162,7 @@ export const HomeHeroPage: React.FC<HomeHeroPageProps> = ({ onStepPage }) => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           >
-            <CrescentLoader showLabel label="Play is what turns everyday life into a fairy tale" />
+            <CrescentLoader showLabel label={homepageContent.heroHeading || siteSettings.studioName || siteSettings.designerName || "Welcome"} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -249,11 +251,12 @@ export const HomeHeroPage: React.FC<HomeHeroPageProps> = ({ onStepPage }) => {
         {/* Centered poetic quote inside the arch */}
         <motion.div
           style={{ opacity: quoteOpacity, y: quoteY }}
-          className="absolute inset-x-0 top-[30%] sm:top-[32%] z-[5] flex justify-center px-6 text-center pointer-events-none"
+          className="absolute inset-x-0 top-[30%] sm:top-[32%] z-[5] flex flex-col items-center px-6 text-center pointer-events-none"
         >
           <p className="font-emergence text-[15px] sm:text-lg md:text-xl font-light tracking-[0.03em] text-[#121212]">
-            Play is what turns everyday life into a fairy tale
+            {homepageContent.heroHeading || siteSettings.studioName || siteSettings.designerName || "Welcome"}
           </p>
+          {homepageContent.heroSubtitle && <p className="mt-2 text-sm font-emergence">{homepageContent.heroSubtitle}</p>}
         </motion.div>
 
         {/* Floating stippled bowl base sinking & scaling dramatically down off bottom edge (0:11 -> 0:13) */}
