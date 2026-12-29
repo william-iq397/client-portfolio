@@ -1,12 +1,13 @@
 import { usePortfolio, projectCover, ProjectCover } from './PortfolioContext';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
-  BloomingLotusPetalSet, CheckerStamp, HollowSquareStamp,
-  NomenDeviceArtifact, PixelCrossStamp, RisingLotusSeed,
+  CheckerStamp, HollowSquareStamp,
+  NomenDeviceArtifact, PixelCrossStamp,
 } from './emergenceArtifacts';
 import { StorySceneStage } from './StorySceneStage';
+import { AboutBloomScene } from './AboutBloomScene';
 import './story-scene.css';
 
 /* =====================================================================
@@ -377,59 +378,12 @@ export const ShopPage: React.FC<{ onStepPage: (path: string) => void }> = ({ onS
   );
 };
 
-/* =====================================================================
-   PAGE 5: /about — Exact recreation of video 1:17 -> 1:30
-   Closed lotus bud opens wide and drops so dark petal tips peek at the
-   bottom edge while the vertical seed capsule launches straight up to
-   top center, unveiling ABOUT biography cleanly between them.
-   Click the seed or petals to replay the bloom.
-   ===================================================================== */
 export const AboutPage: React.FC = () => {
   const { aboutContent: about, siteSettings: settings, media } = usePortfolio();
   const portrait = about.portraitUrl || media.find(m => m.id === about.portraitMediaId)?.originalUrl;
-  const [opened, setOpened] = useState(false);
-  const replayTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setOpened(true), 460);
-    return () => {
-      window.clearTimeout(timer);
-      if (replayTimerRef.current !== null) {
-        window.clearTimeout(replayTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleReplay = () => {
-    if (replayTimerRef.current !== null) {
-      window.clearTimeout(replayTimerRef.current);
-    }
-    setOpened(false);
-    replayTimerRef.current = window.setTimeout(() => {
-      setOpened(true);
-    }, 320);
-  };
 
   return (
-    <section className="relative min-h-[100dvh] w-full bg-[#E4E4E4] text-[#121212] flex flex-col items-center justify-center px-6 py-16 overflow-hidden">
-      {/* Rising stippled seed capsule launched to top center (1:23 -> 1:28) */}
-      <motion.button
-        type="button"
-        onClick={handleReplay}
-        aria-label="Replay bloom animation"
-        animate={{ y: opened ? -54 : 142, opacity: opened ? 1 : 0.92 }}
-        transition={{ duration: 1.35, ease: [0.22, 1, 0.36, 1], delay: 0.24 }}
-        className="relative z-10 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#121212] will-change-transform"
-      >
-        <RisingLotusSeed className="w-12 h-20 sm:w-14 sm:h-24" />
-      </motion.button>
-
-      {/* Biography fading into the open middle space (1:27 -> 1:30) */}
-      <motion.div
-        animate={{ opacity: opened ? 1 : 0, y: opened ? 0 : 14 }}
-        transition={{ duration: 0.92, delay: 0.86, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-20 max-w-md text-left space-y-5 px-2 -mt-2 sm:-mt-4"
-      >
+    <AboutBloomScene>
         <h1 className="text-sm sm:text-base font-light tracking-[0.26em] uppercase text-[#4F4F4F]">
           {about.sectionKicker || 'About'}
         </h1>
@@ -447,19 +401,6 @@ export const AboutPage: React.FC = () => {
           {settings.behanceUrl && <p><a href={settings.behanceUrl} className="emergence-link">Behance</a></p>}
           {settings.linkedinUrl && <p><a href={settings.linkedinUrl} className="emergence-link">LinkedIn</a></p>}
         </div>
-      </motion.div>
-
-      {/* Parted dark stippled lotus petals sinking so only dark tips peek at the bottom edge (1:22 -> 1:30) */}
-      <motion.button
-        type="button"
-        onClick={handleReplay}
-        aria-label="Replay bloom animation"
-        animate={{ y: opened ? 142 : -140 }}
-        transition={{ duration: 1.35, ease: [0.22, 1, 0.36, 1], delay: 0.18 }}
-        className="relative z-10 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#121212] will-change-transform"
-      >
-        <BloomingLotusPetalSet opened={opened} />
-      </motion.button>
-    </section>
+    </AboutBloomScene>
   );
 };

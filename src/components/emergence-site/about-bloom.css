@@ -1,0 +1,115 @@
+.about-bloom-track {
+  position: relative;
+  display: grid;
+  min-height: 230dvh;
+  padding-bottom: 25dvh;
+  background: #e4e4e4;
+  color: #121212;
+}
+.about-bloom-stage {
+  grid-area: 1 / 1;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  --petal-height: min(27dvh, 40vw);
+}
+.about-bloom-base {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+.about-bloom-stem {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  height: 100dvh;
+  background: linear-gradient(90deg, #777, #111 55%, #777);
+}
+.about-bloom-petals {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+}
+.about-bloom-petal {
+  position: absolute;
+  bottom: 0;
+  height: var(--petal-height);
+  width: auto;
+  max-width: none;
+}
+.about-bloom-left { right: 0; transform-origin: right bottom; }
+.about-bloom-right { left: 0; transform-origin: left bottom; }
+.about-bloom-outer { height: calc(var(--petal-height) * 0.782); }
+.about-bloom-core {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--petal-height) * -0.15);
+  width: calc(var(--petal-height) * 0.3);
+  height: auto;
+}
+.about-bloom-seed {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--petal-height) * -0.28);
+  width: calc(var(--petal-height) * 0.56);
+}
+.about-bloom-seed img { display: block; width: 100%; height: auto; }
+.about-bloom-copy {
+  grid-area: 1 / 1;
+  align-self: start;
+  position: sticky;
+  top: 35dvh;
+  margin: 125dvh auto 0;
+  width: min(52vw, 980px);
+  z-index: 1;
+}
+@media (max-width: 700px) {
+  .about-bloom-copy { width: calc(100% - 48px); }
+  .about-bloom-stage { --petal-height: min(27dvh, 40vw); }
+}
+.about-bloom-reduced { min-height: 100dvh; padding-top: 35dvh; }
+.about-bloom-reduced .about-bloom-copy { position: relative; top: auto; margin-top: 0; }
+.about-bloom-reduced .about-bloom-stage { position: sticky; }
+@media (prefers-reduced-motion: reduce) {
+  .about-bloom-track { scroll-behavior: auto; }
+}
+
+.about-bloom-pin {
+  grid-area: 1 / 1;
+  height: 230dvh;
+  align-self: start;
+  pointer-events: none;
+}
+.about-bloom-long { display: block; padding-bottom: 0; }
+.about-bloom-long .about-bloom-copy {
+  position: relative;
+  top: auto;
+  margin: -65dvh auto 0;
+  background: #e4e4e4;
+  box-shadow: 0 0 0 100vmax #e4e4e4;
+  clip-path: inset(0 -100vmax);
+}
+.about-bloom-end {
+  position: relative;
+  height: 33dvh;
+  overflow: hidden;
+  pointer-events: none;
+  --petal-height: min(27dvh, 40vw);
+}
+.about-bloom-end-flower {
+  position: absolute;
+  bottom: 3dvh;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+.about-bloom-reduced .about-bloom-pin { height: 100dvh; }
+.about-bloom-reduced.about-bloom-long .about-bloom-copy { margin: 0 auto; }
