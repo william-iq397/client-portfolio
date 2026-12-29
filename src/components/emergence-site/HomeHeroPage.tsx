@@ -8,7 +8,7 @@ const art = (id: number) => '/emergence-hero/' + id + '.webp';
 const links = [
   { label: 'story', path: '/story', art: 22 },
   { label: 'projects', path: '/projects', art: 23 },
-  { label: 'shop', path: '/shop', art: 27 },
+  { label: 'contact', path: '/contact', art: 27 },
   { label: 'about', path: '/about', art: 25 },
 ];
 const hangers = [

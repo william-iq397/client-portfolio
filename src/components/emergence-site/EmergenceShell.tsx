@@ -50,10 +50,10 @@ interface EmergencePageShellProps {
 }
 
 const ARTIFACT_MENU = [
-  { label: 'story', path: '/story', render: () => <SpikyStarArtifact className="w-10 h-10" /> },
-  { label: 'projects', path: '/projects', render: () => <ObsidianLensArtifact className="w-8 h-10" /> },
-  { label: 'shop', path: '/shop', render: () => <FacetedStarArtifact className="w-10 h-10" /> },
-  { label: 'about', path: '/about', render: () => <DarkOrbArtifact className="w-10 h-10" /> },
+  { label: 'story', path: '/story', render: () => <SpikyStarArtifact className="w-14 h-14" /> },
+  { label: 'projects', path: '/projects', render: () => <ObsidianLensArtifact className="w-11 h-14" /> },
+  { label: 'contact', path: '/contact', render: () => <FacetedStarArtifact className="w-14 h-14" /> },
+  { label: 'about', path: '/about', render: () => <DarkOrbArtifact className="w-14 h-14" /> },
 ];
 
 /**

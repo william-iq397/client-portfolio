@@ -8,6 +8,7 @@ import { EMERGENCE_PAGES } from './emergenceData';
 import { EmergencePageShell } from './EmergenceShell';
 import { CrescentLoader } from './emergenceArtifacts';
 import { HomeHeroPage } from './HomeHeroPage';
+import { ContactPage } from './ContactPage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import {
   AboutPage,
@@ -105,6 +106,14 @@ const ExperienceRoutes: React.FC = () => {
           element={
             <EmergencePageShell pageNum={4} shopFooter onStepPage={handleStepPage}>
               <ShopPage onStepPage={handleStepPage} />
+            </EmergencePageShell>
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <EmergencePageShell pageNum={10} showFooter={false} onStepPage={handleStepPage}>
+              <ContactPage />
             </EmergencePageShell>
           }
         />
