@@ -1,0 +1,153 @@
+.reference-hero {
+  position: relative;
+  width: 100%;
+  height: 690vh;
+  background: #e4e4e4;
+  color: #121212;
+}
+.reference-stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: 100%;
+  overflow: clip;
+  isolation: isolate;
+  background: #e4e4e4;
+  font-family: 'Josefin Sans', sans-serif;
+}
+.reference-backdrop, .reference-hangers, .reference-scroll-decor,
+.reference-decor-layer, .reference-hover, .reference-hover-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.reference-backdrop { z-index: 1; transform-origin: center; }
+.reference-backdrop img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(118vw, 235dvh);
+  height: auto;
+  max-width: none;
+  transform: translate(-50%, -50%);
+}
+.reference-hangers { z-index: 2; overflow: hidden; }
+.reference-hangers img, .hover-hanger {
+  position: absolute;
+  top: 0;
+  width: auto;
+  max-width: none;
+  translate: -50% 0;
+}
+.reference-figure {
+  position: absolute;
+  bottom: -6dvh;
+  height: 78dvh;
+  z-index: 3;
+  pointer-events: none;
+}
+.reference-figure img { height: 100%; width: auto; max-width: none; }
+.reference-figure-left { left: 42%; }
+.reference-figure-left img { transform: translateX(-74%); }
+.reference-figure-right { left: 58%; }
+.reference-quote {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  width: min(30vw, 56dvh);
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 5;
+  pointer-events: none;
+}
+.reference-quote h1 {
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, 1.2vw, 21px);
+  font-weight: 400;
+  line-height: 1.3;
+}
+.reference-quote p { margin-top: .5em; font-size: clamp(11px, 1vw, 17px); }
+.reference-vessel {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  margin-left: calc(min(24vw, 45dvh) / -2);
+  width: min(24vw, 45dvh);
+  z-index: 4;
+  pointer-events: none;
+}
+.reference-vessel img { width: 100%; height: auto; }
+.reference-nav {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+.reference-nav-item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -29px 0 0 -32px;
+  width: 64px;
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: #121212;
+  cursor: pointer;
+}
+.reference-nav-item img { width: 34px; height: 34px; object-fit: contain; transition: transform .35s ease; }
+.reference-nav-item:nth-child(2) img { width: 12px; height: 36px; }
+.reference-nav-item:nth-child(3) img { width: 27px; height: 27px; }
+.reference-nav-item:nth-child(4) img { width: 32px; height: 32px; }
+.reference-nav-item span { font-size: 12px; line-height: 1.2; letter-spacing: .035em; }
+.reference-nav-item:hover img, .reference-nav-item:focus-visible img { transform: scale(1.12); }
+.reference-nav-item:focus-visible, .reference-scroll:focus-visible { outline: 1px solid #121212; outline-offset: 3px; }
+.reference-scroll {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  padding: 5px 10px;
+  font-size: 11px;
+  letter-spacing: .2em;
+  background: #e4e4e4aa;
+  color: #121212;
+  border: 0;
+  cursor: pointer;
+}
+.reference-scroll-decor { z-index: 6; }
+.reference-hover { z-index: 7; }
+.hover-orb { position: absolute; height: auto; }
+.hover-bloom { position: absolute; bottom: -2px; width: auto; max-width: 24vw; object-fit: contain; object-position: bottom; }
+.reference-tower { position: absolute; bottom: 7dvh; right: 12%; height: 50dvh; width: auto; }
+.reference-wave { position: absolute; bottom: -1px; width: 100%; height: 13dvh; }
+@media (max-width: 480px) {
+  .reference-figure { height: 46dvh; bottom: -3dvh; }
+  .reference-figure-left { left: 39%; }
+  .reference-figure-right { left: 61%; }
+  .reference-quote { width: 64vw; top: 33%; }
+  .reference-vessel { width: 37vw; margin-left: -18.5vw; top: 58%; }
+  .reference-nav-item img { width: 32px; height: 32px; }
+  .reference-tower { right: 5%; height: 35dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reference-nav-item img { transition: none; }
+}
+
+
+@media (min-width: 481px) and (max-aspect-ratio: 3/2) {
+  .reference-backdrop img { width: max(118vw, 195dvh); }
+  .reference-figure { height: 74dvh; bottom: -4dvh; }
+  .reference-figure-left { left: 38%; }
+  .reference-figure-right { left: 62%; }
+  .reference-quote { width: min(39vw, 46dvh); top: 30%; }
+  .reference-vessel { width: 24vw; margin-left: -12vw; top: 54%; }
+}
+@media (max-width: 480px) {
+  .reference-quote { width: 58vw; }
+}

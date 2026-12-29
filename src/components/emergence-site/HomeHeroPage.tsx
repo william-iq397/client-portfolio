@@ -1,336 +1,168 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { usePortfolio } from './PortfolioContext';
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
-import { EMERGENCE_MEDIA } from './emergenceData';
-import {
-  CornerWatcherOrb,
-  CrescentLoader,
-  DarkOrbArtifact,
-  FacetedStarArtifact,
-  ObsidianLensArtifact,
-  SpikyStarArtifact,
-} from './emergenceArtifacts';
+import { CrescentLoader } from './emergenceArtifacts';
+import './hero-scene.css';
 
-interface HomeHeroPageProps {
-  onStepPage: (path: string) => void;
+const art = (id: number) => '/emergence-hero/' + id + '.webp';
+const links = [
+  { label: 'story', path: '/story', art: 22 },
+  { label: 'projects', path: '/projects', art: 23 },
+  { label: 'shop', path: '/shop', art: 27 },
+  { label: 'about', path: '/about', art: 25 },
+];
+const hangers = [
+  [0, 1, 63], [1, 3, 68], [2, 5, 45], [4, 7, 34], [6, 10, 26],
+  [13, 13, 39], [5, 16, 29], [18, 11, 43], [3, 20, 42],
+  [7, 74, 24], [14, 79, 40], [15, 85, 34], [1, 89, 66],
+  [17, 93, 48], [0, 97, 69], [4, 99, 38],
+] as const;
+
+function Hangers() {
+  return <div className="reference-hangers" aria-hidden="true">
+    {hangers.map(([id, x, h], i) => <img key={i} src={art(id)} alt="" style={{ left: x + '%', height: h + 'dvh' }} />)}
+  </div>;
 }
 
-/**
- * Exact orbital arc keyframes for the 4 artifacts matching video 0:10 -> 0:16:
- * - Start grouped above the bowl
- * - Burst dramatically outward to left/right screen edges as the bowl drops (0:13-0:14)
- * - Sweep smoothly back inward to lock into the centered vertical stack (0:15-0:16)
- */
-const NAV_ARTIFACTS = [
-  {
-    id: 'story',
-    label: 'story',
-    path: '/story',
-    xKeys: [-52, -160, -185, 0],
-    yKeys: [-42, -55, -110, -138],
-    render: () => <SpikyStarArtifact className="w-11 h-11 sm:w-12 sm:h-12" />,
-  },
-  {
-    id: 'projects',
-    label: 'projects',
-    path: '/projects',
-    xKeys: [-2, -195, -210, 0],
-    yKeys: [-18, -28, -32, -46],
-    render: () => <ObsidianLensArtifact className="w-9 h-12 sm:w-10 sm:h-13" />,
-  },
-  {
-    id: 'shop',
-    label: 'shop',
-    path: '/shop',
-    xKeys: [46, 175, 200, 0],
-    yKeys: [-38, -20, 32, 46],
-    render: () => <FacetedStarArtifact className="w-11 h-11 sm:w-12 sm:h-12" />,
-  },
-  {
-    id: 'about',
-    label: 'about',
-    path: '/about',
-    xKeys: [26, 200, 180, 0],
-    yKeys: [8, 40, 118, 138],
-    render: () => <DarkOrbArtifact className="w-11 h-11 sm:w-12 sm:h-12" />,
-  },
-];
+function HoverScene({ active }: { active: number | null }) {
+  return <div className="reference-hover" aria-hidden="true">
+    <AnimatePresence>
+      {active !== null && <motion.div key={active} className="reference-hover-layer"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        transition={{ duration: .35 }}>
+        {active < 2 ? (active === 0
+          ? [[19, 35, 56], [6, 44, 31], [7, 59, 26], [16, 65, 41]]
+          : [[0, 34, 67], [2, 39, 45], [1, 45, 71], [19, 56, 63], [5, 66, 35]]
+        ).map(([id, x, h], i) => <motion.img key={i} className="hover-hanger" src={art(id)} alt=""
+          style={{ left: x + '%', height: h + 'dvh' }}
+          initial={{ y: '-105%' }} animate={{ y: 0 }} exit={{ y: '-105%' }}
+          transition={{ duration: .85, delay: i * .055, ease: [.22, 1, .36, 1] }} />)
+        : active === 2 ? [[8, 17, 25, 5], [9, 23, 60, 8], [10, 10, 74, 5], [32, 75, 70, 13], [33, 86, 37, 6], [34, 68, 17, 5]]
+          .map(([id, x, y, w], i) => <motion.img key={i} className="hover-orb" src={art(id)} alt=""
+            style={{ left: x + '%', top: y + '%', width: w + 'vmin' }}
+            initial={{ opacity: 0, scale: .3, y: 35 }} animate={{ opacity: 1, scale: 1, y: [0, -12, 0] }}
+            exit={{ opacity: 0, scale: .3 }} transition={{ duration: .8, delay: i * .04 }} />)
+          : [[35, 13, 64], [36, 25, 72], [38, 35, 53], [39, 72, 59], [37, 83, 78]]
+          .map(([id, x, h], i) => <motion.img key={i} className="hover-bloom" src={art(id)} alt=""
+            style={{ left: x + '%', height: h + 'dvh' }}
+            initial={{ y: '105%' }} animate={{ y: 0 }} exit={{ y: '105%' }}
+            transition={{ duration: 1, delay: i * .06, ease: [.22, 1, .36, 1] }} />)}
+      </motion.div>}
+    </AnimatePresence>
+  </div>;
+}
 
-/**
- * Page 1 (/): Frame-accurate recreation of video 0:00 -> 0:17.
- * Zero ghost duplicate figures: central arch owns inset(0 32%), left figure owns
- * inset(0 68% 0 0), right figure owns inset(0 0 0 68%), and a clean #E4E4E4 inner
- * veil clears behind the rising/sinking bowl.
- */
-export const HomeHeroPage: React.FC<HomeHeroPageProps> = ({ onStepPage }) => {
+function ScrollDecor({ progress }: { progress: MotionValue<number> }) {
+  const hangingY = useTransform(progress, [.31, .42, .47, .54], ['-100vh', '0vh', '0vh', '-100vh']);
+  const hangingOpacity = useTransform(progress, [.30, .34, .50, .55], [0, 1, 1, 0]);
+  const waveY = useTransform(progress, [.48, .57, .64, .72], ['35vh', '0vh', '0vh', '35vh']);
+  const waveOpacity = useTransform(progress, [.48, .52, .68, .72], [0, 1, 1, 0]);
+  const orbOpacity = useTransform(progress, [.64, .71, .78, .84], [0, 1, 1, 0]);
+  const orbScale = useTransform(progress, [.64, .75, .84], [.4, 1, .55]);
+  const bloomY = useTransform(progress, [.78, .91, .98, 1], ['100vh', '0vh', '0vh', '15vh']);
+  const bloomOpacity = useTransform(progress, [.78, .85, 1], [0, 1, 1]);
+  const hanging = [[0, 29, 61], [2, 33, 45], [6, 39, 29], [1, 45, 72], [7, 55, 31], [3, 60, 85], [5, 67, 30]];
+  const orbs = [[8, 10, 27, 7], [9, 17, 36, 9], [10, 12, 65, 8], [27, 24, 76, 7],
+    [32, 72, 65, 15], [33, 85, 32, 6], [34, 67, 15, 5], [26, 91, 76, 4], [8, 38, 83, 4]];
+  const blooms = [[35, 10, 63], [36, 23, 72], [38, 36, 54], [39, 70, 60], [37, 85, 79]];
+  return <div className="reference-scroll-decor" aria-hidden="true">
+    <motion.div className="reference-decor-layer" style={{ y: hangingY, opacity: hangingOpacity }}>
+      {hanging.map(([id, x, h], i) => <img key={i} className="hover-hanger" src={art(id)} alt="" style={{ left: x + '%', height: h + 'dvh' }} />)}
+    </motion.div>
+    <motion.div className="reference-decor-layer" style={{ y: waveY, opacity: waveOpacity }}>
+      <img className="reference-tower" src={art(40)} alt="" />
+      <svg className="reference-wave" viewBox="0 0 1200 100" preserveAspectRatio="none">
+        <defs><linearGradient id="reference-wave-shade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#363636" /><stop offset=".45" stopColor="#080808" /><stop offset="1" stopColor="#000" />
+        </linearGradient></defs>
+        <path d={'M0 24 ' + Array.from({ length: 20 }, (_, i) => 'Q' + (i * 60 + 30) + ' 72 ' + ((i + 1) * 60) + ' 24').join(' ') + ' L1200 100 L0 100 Z'} fill="url(#reference-wave-shade)" />
+      </svg>
+    </motion.div>
+    <motion.div className="reference-decor-layer" style={{ opacity: orbOpacity, scale: orbScale }}>
+      {orbs.map(([id, x, y, w], i) => <img key={i} className="hover-orb" src={art(id)} alt="" style={{ left: x + '%', top: y + '%', width: w + 'vmin' }} />)}
+    </motion.div>
+    <motion.div className="reference-decor-layer" style={{ y: bloomY, opacity: bloomOpacity }}>
+      {blooms.map(([id, x, h], i) => <img key={i} className="hover-bloom" src={art(id)} alt="" style={{ left: x + '%', height: h + 'dvh' }} />)}
+    </motion.div>
+  </div>;
+}
+
+export function HomeHeroPage({ onStepPage }: { onStepPage: (path: string) => void }) {
   const { homepageContent, siteSettings } = usePortfolio();
-  const stageRef = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(() => window.innerHeight);
   const [introDone, setIntroDone] = useState(false);
-
+  const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
-    const timer = window.setTimeout(() => setIntroDone(true), 920);
-    return () => window.clearTimeout(timer);
+    const t = window.setTimeout(() => setIntroDone(true), 1050);
+    const resize = () => setHeight(window.innerHeight);
+    window.addEventListener('resize', resize);
+    return () => { window.clearTimeout(t); window.removeEventListener('resize', resize); };
   }, []);
-
-  const { scrollYProgress } = useScroll({
-    target: stageRef,
-    offset: ['start start', 'end end'],
-  });
-
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 95,
-    damping: 28,
-    mass: 0.38,
-  });
-
-  const rawMouseX = useMotionValue(0);
-  const rawMouseY = useMotionValue(0);
-  const mx = useSpring(rawMouseX, { stiffness: 55, damping: 20 });
-  const my = useSpring(rawMouseY, { stiffness: 55, damping: 20 });
-  const parallaxX = useTransform(mx, (v) => v * -8);
-  const parallaxY = useTransform(my, (v) => v * -5);
-
-  // Split & zoom choreography (0:09 -> 0:16)
-  const leftSplitX = useTransform(smoothProgress, [0.05, 0.44], ['0%', '-48vw']);
-  const rightSplitX = useTransform(smoothProgress, [0.05, 0.44], ['0%', '48vw']);
-  const figuresOpacity = useTransform(smoothProgress, [0.24, 0.48], [1, 0]);
-
-  const archScale = useTransform(smoothProgress, [0.08, 0.62], [1, 1.95]);
-  const archOpacity = useTransform(smoothProgress, [0.3, 0.62], [1, 0]);
-
-  const bowlY = useTransform(smoothProgress, [0.08, 0.64], [0, 520]);
-  const bowlScale = useTransform(smoothProgress, [0.08, 0.64], [1, 2.25]);
-  const bowlOpacity = useTransform(smoothProgress, [0.42, 0.68], [1, 0]);
-
-  const orbTopY = useTransform(smoothProgress, [0, 0.34], [0, -170]);
-  const orbTopOpacity = useTransform(smoothProgress, [0, 0.3], [0.95, 0]);
-
-  const quoteOpacity = useTransform(smoothProgress, [0, 0.3, 0.5], [1, 0.9, 0]);
-  const quoteY = useTransform(smoothProgress, [0, 0.5], [0, -56]);
-
-  // Dramatic outward burst -> inward lock-in for the 4 artifacts (0:12 -> 0:16)
-  const art0X = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[0].xKeys);
-  const art0Y = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[0].yKeys);
-  const art1X = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[1].xKeys);
-  const art1Y = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[1].yKeys);
-  const art2X = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[2].xKeys);
-  const art2Y = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[2].yKeys);
-  const art3X = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[3].xKeys);
-  const art3Y = useTransform(smoothProgress, [0.08, 0.38, 0.66, 0.88], NAV_ARTIFACTS[3].yKeys);
-  const artCoords = [
-    { x: art0X, y: art0Y },
-    { x: art1X, y: art1Y },
-    { x: art2X, y: art2Y },
-    { x: art3X, y: art3Y },
-  ];
-
-  const labelsOpacity = useTransform(smoothProgress, [0.7, 0.92], [0, 1]);
-  const navPointerEvents = useTransform(smoothProgress, (v) =>
-    v > 0.62 ? 'auto' : 'none'
-  );
-  const scrollHintOpacity = useTransform(smoothProgress, [0, 0.14], [1, 0]);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    rawMouseX.set(((e.clientX - r.left) / r.width - 0.5) * 2);
-    rawMouseY.set(((e.clientY - r.top) / r.height - 0.5) * 2);
+  const { scrollYProgress } = useScroll({ target: stage, offset: ['start start', 'end end'] });
+  const introProgress = useTransform(scrollYProgress, [0, .32], [0, 1]);
+  const progress = useSpring(introProgress, { stiffness: 110, damping: 27, mass: .35 });
+  const left = useTransform(progress, [0, .08, .43], ['0vw', '0vw', '-60vw']);
+  const right = useTransform(progress, [0, .08, .43], ['0vw', '0vw', '60vw']);
+  const sceneOpacity = useTransform(progress, [0, .31, .59], [1, 1, 0]);
+  const sceneScale = useTransform(progress, [0, .08, .6], [1, 1, 2.1]);
+  const ornamentY = useTransform(progress, [0, .4], ['0vh', '-80vh']);
+  const ornamentOpacity = useTransform(progress, [0, .12, .36], [1, 1, 0]);
+  const quoteOpacity = useTransform(progress, [0, .2, .43], [1, 1, 0]);
+  const vesselY = useTransform(progress, [0, .08, .56], ['0vh', '0vh', '100vh']);
+  const vesselScale = useTransform(progress, [0, .08, .56], [1, 1, 2]);
+  const vesselOpacity = useTransform(progress, [0, .4, .58], [1, 1, 0]);
+  const labelOpacity = useTransform(progress, [.65, .86], [0, 1]);
+  const navEvents = useTransform(progress, v => v > .62 ? 'auto' : 'none');
+  const hintOpacity = useTransform(progress, [0, .08], [1, 0]);
+  const xs = [[36, -155, -180, 0], [-22, -195, -210, 0], [62, 175, 200, 0], [-58, 160, 185, 0]];
+  const ys = [[39, -55, -110, -.26 * height], [38, -28, -32, -.1 * height], [64, 40, 118, .06 * height], [57, -20, 32, .22 * height]];
+  const x0 = useTransform(progress, [.08, .38, .66, .88], xs[0]);
+  const x1 = useTransform(progress, [.08, .38, .66, .88], xs[1]);
+  const x2 = useTransform(progress, [.08, .38, .66, .88], xs[2]);
+  const x3 = useTransform(progress, [.08, .38, .66, .88], xs[3]);
+  const y0 = useTransform(progress, [.08, .38, .66, .88], ys[0]);
+  const y1 = useTransform(progress, [.08, .38, .66, .88], ys[1]);
+  const y2 = useTransform(progress, [.08, .38, .66, .88], ys[2]);
+  const y3 = useTransform(progress, [.08, .38, .66, .88], ys[3]);
+  const positions = [{x:x0,y:y0},{x:x1,y:y1},{x:x2,y:y2},{x:x3,y:y3}];
+  const scrollToMenu = () => {
+    if (stage.current) window.scrollTo({ top: stage.current.getBoundingClientRect().top + window.scrollY + (stage.current.offsetHeight - window.innerHeight) * .31, behavior: 'smooth' });
   };
-
-  return (
-    <div
-      ref={stageRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => {
-        rawMouseX.set(0);
-        rawMouseY.set(0);
-      }}
-      className="relative w-full h-[290vh] bg-[#E4E4E4] text-[#121212] font-emergence"
-    >
-      {/* 3-beat dot -> crescent arc -> dot intro loader (0:04 -> 0:08) */}
-      <AnimatePresence>
-        {!introDone && (
-          <motion.div
-            key="hero-intro-loader"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <CrescentLoader showLabel label={homepageContent.heroHeading || siteSettings.studioName || siteSettings.designerName || "Welcome"} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Sticky full-viewport stage */}
-      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden flex items-center justify-center">
-        {/* Giant corner watcher orbs peering down at top corners (0:00) */}
-        <motion.div
-          style={{ y: orbTopY, opacity: orbTopOpacity }}
-          aria-hidden="true"
-          className="pointer-events-none fixed top-[-44px] sm:top-[-54px] left-[-28px] sm:left-[-10px] z-[8]"
-        >
-          <CornerWatcherOrb className="w-28 h-28 sm:w-36 sm:h-36" />
-        </motion.div>
-        <motion.div
-          style={{ y: orbTopY, opacity: orbTopOpacity }}
-          aria-hidden="true"
-          className="pointer-events-none fixed top-[-44px] sm:top-[-54px] right-[-28px] sm:right-[-10px] z-[8]"
-        >
-          <CornerWatcherOrb className="w-28 h-28 sm:w-36 sm:h-36" />
-        </motion.div>
-
-        {/* Center archway ONLY (clipped inset 0 32% so figures never double up behind split layers!) */}
-        <motion.div
-          style={{
-            scale: archScale,
-            opacity: archOpacity,
-            x: parallaxX,
-            y: parallaxY,
-            clipPath: 'inset(0 30% 0 30%)',
-            willChange: 'transform, opacity',
-          }}
-          className="absolute inset-0 z-[1] flex items-center justify-center pointer-events-none"
-        >
-          <img
-            src={EMERGENCE_MEDIA.heroScene}
-            alt="Monochrome stippled archway sanctuary"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center select-none"
-          />
-          {/* Clean #E4E4E4 arch interior mask so dynamic bowl & 4 artifacts float cleanly with zero ghosting */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-[38%] top-[24%] bottom-[12%] rounded-t-[999px] bg-[#E4E4E4]/95"
-          />
-        </motion.div>
-
-        {/* Left hooded figure slice parting LEFT on scroll (zero overlap with center arch) */}
-        <motion.div
-          style={{
-            x: leftSplitX,
-            opacity: figuresOpacity,
-            clipPath: 'inset(0 70% 0 0)',
-            willChange: 'transform, opacity',
-          }}
-          aria-hidden="true"
-          className="absolute inset-0 z-[2] pointer-events-none"
-        >
-          <img
-            src={EMERGENCE_MEDIA.heroScene}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center select-none"
-          />
-        </motion.div>
-
-        {/* Right hooded figure slice parting RIGHT on scroll (zero overlap with center arch) */}
-        <motion.div
-          style={{
-            x: rightSplitX,
-            opacity: figuresOpacity,
-            clipPath: 'inset(0 0 0 70%)',
-            willChange: 'transform, opacity',
-          }}
-          aria-hidden="true"
-          className="absolute inset-0 z-[2] pointer-events-none"
-        >
-          <img
-            src={EMERGENCE_MEDIA.heroScene}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center select-none"
-          />
-        </motion.div>
-
-        {/* Centered poetic quote inside the arch */}
-        <motion.div
-          style={{ opacity: quoteOpacity, y: quoteY }}
-          className="absolute inset-x-0 top-[30%] sm:top-[32%] z-[5] flex flex-col items-center px-6 text-center pointer-events-none"
-        >
-          <p className="font-emergence text-[15px] sm:text-lg md:text-xl font-light tracking-[0.03em] text-[#121212]">
-            {homepageContent.heroHeading || siteSettings.studioName || siteSettings.designerName || "Welcome"}
-          </p>
-          {homepageContent.heroSubtitle && <p className="mt-2 text-sm font-emergence">{homepageContent.heroSubtitle}</p>}
-        </motion.div>
-
-        {/* Floating stippled bowl base sinking & scaling dramatically down off bottom edge (0:11 -> 0:13) */}
-        <motion.div
-          style={{ y: bowlY, scale: bowlScale, opacity: bowlOpacity }}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-[57%] sm:top-[58%] z-[4] flex flex-col items-center"
-        >
-          <svg viewBox="0 0 220 110" className="w-40 sm:w-56 h-auto text-[#0C0C0C]" fill="currentColor">
-            <defs>
-              <radialGradient id="emBowlShade" cx="50%" cy="20%" r="75%">
-                <stop offset="0%" stopColor="#424242" />
-                <stop offset="55%" stopColor="#141414" />
-                <stop offset="100%" stopColor="#050505" />
-              </radialGradient>
-            </defs>
-            <path d="M110 4 C104 28, 92 42, 68 46 H152 C128 42, 116 28, 110 4 Z" fill="url(#emBowlShade)" />
-            <rect x="22" y="46" width="176" height="5" rx="2.5" fill="#0B0B0B" />
-            <path d="M26 51 C32 96, 188 96, 194 51 Z" fill="url(#emBowlShade)" />
-            <circle cx="64" cy="90" r="9" fill="#090909" />
-            <circle cx="110" cy="95" r="11" fill="#090909" />
-            <circle cx="156" cy="90" r="9" fill="#090909" />
-          </svg>
-        </motion.div>
-
-        {/* 4 ORBITING STIPPLED ARTIFACTS: Burst wide left/right -> sweep back into vertical stack */}
-        <motion.nav
-          aria-label="Primary pages"
-          style={{ pointerEvents: navPointerEvents }}
-          className="relative z-10 flex items-center justify-center w-full h-full"
-        >
-          {NAV_ARTIFACTS.map((item, idx) => (
-            <motion.button
-              key={item.id}
-              type="button"
-              onClick={() => onStepPage(item.path)}
-              style={{
-                x: artCoords[idx].x,
-                y: artCoords[idx].y,
-                position: 'absolute',
-                willChange: 'transform',
-              }}
-              whileHover={{ scale: 1.09 }}
-              whileTap={{ scale: 0.96 }}
-              className="group flex flex-col items-center gap-2 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#121212] p-2"
-            >
-              <span
-                className="block transition-transform duration-500 ease-out emergence-levitate"
-                style={{ animationDelay: `${idx * 0.55}s` }}
-              >
-                {item.render()}
-              </span>
-              <motion.span
-                style={{ opacity: labelsOpacity }}
-                className="font-emergence text-[13px] sm:text-sm font-light tracking-[0.14em] lowercase text-[#121212] group-hover:opacity-60 transition-opacity whitespace-nowrap"
-              >
-                {item.label}
-              </motion.span>
-            </motion.button>
-          ))}
-        </motion.nav>
-
-        {/* Whisper-quiet initial scroll cue */}
-        <motion.button
-          type="button"
-          style={{ opacity: scrollHintOpacity }}
-          onClick={() =>
-            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
-          }
-          className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 font-emergence text-[11px] font-light tracking-[0.28em] lowercase text-[#121212]/70 bg-[#E4E4E4]/78 px-3 py-1 cursor-pointer hover:text-[#121212] transition-colors"
-        >
-          scroll
-        </motion.button>
-      </div>
+  return <div ref={stage} className="reference-hero">
+    <AnimatePresence>{!introDone && <motion.div key="intro" exit={{ opacity: 0 }} transition={{ duration: .6 }}>
+      <CrescentLoader showLabel label={homepageContent.heroHeading || siteSettings.studioName || siteSettings.designerName || 'Welcome'} />
+    </motion.div>}</AnimatePresence>
+    <div className="reference-stage">
+      <motion.div className="reference-backdrop" style={{ scale: sceneScale, opacity: sceneOpacity }} aria-hidden="true">
+        <img src={art(21)} alt="" fetchPriority="high" />
+      </motion.div>
+      <motion.div style={{ y: ornamentY, opacity: ornamentOpacity }}><Hangers /></motion.div>
+      <motion.div className="reference-figure reference-figure-left" style={{ x: left, opacity: sceneOpacity }} aria-hidden="true">
+        <img src={art(30)} alt="" />
+      </motion.div>
+      <motion.div className="reference-figure reference-figure-right" style={{ x: right, opacity: sceneOpacity }} aria-hidden="true">
+        <img src={art(29)} alt="" />
+      </motion.div>
+      <motion.div className="reference-quote" style={{ opacity: quoteOpacity }}>
+        <h1>{homepageContent.heroHeading || siteSettings.studioName || siteSettings.designerName || 'Welcome'}</h1>
+      </motion.div>
+      <motion.div className="reference-vessel" style={{ y: vesselY, scale: vesselScale, opacity: vesselOpacity }} aria-hidden="true">
+        <img src={art(28)} alt="" />
+      </motion.div>
+      <ScrollDecor progress={scrollYProgress} />
+      <HoverScene active={hover} />
+      <motion.nav className="reference-nav" aria-label="Primary pages" style={{ pointerEvents: navEvents }}>
+        {links.map((link, i) => <motion.button key={link.path} type="button" className="reference-nav-item"
+          style={positions[i]} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}
+          onFocus={() => setHover(i)} onBlur={() => setHover(null)}
+          onClick={() => { if (progress.get() < .62) scrollToMenu(); else { setHover(null); onStepPage(link.path); } }}
+          whileTap={{ scale: .95 }}>
+          <img src={art(link.art)} alt="" />
+          <motion.span style={{ opacity: labelOpacity }}>{link.label}</motion.span>
+        </motion.button>)}
+      </motion.nav>
+      <motion.button className="reference-scroll" style={{ opacity: hintOpacity }} onClick={scrollToMenu}>scroll</motion.button>
     </div>
-  );
-};
+  </div>;
+}

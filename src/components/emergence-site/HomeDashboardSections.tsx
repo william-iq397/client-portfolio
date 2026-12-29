@@ -6,10 +6,11 @@ export function HomeDashboardSections() {
   const data = usePortfolio();
   const h = data.homepageContent;
   const featured = (h.featuredProjectIds || []).map(id => data.projects.find(p => p.id === id)).filter(p => p !== undefined);
-  const hasContent = h.philosophyStatement || featured.length || h.aboutPreviewBody || h.services?.length || h.contactHeading || h.heroPrimaryCtaLabel || h.heroSecondaryCtaLabel;
+  const hasContent = h.heroSubtitle || h.philosophyStatement || featured.length || h.aboutPreviewBody || h.services?.length || h.contactHeading || h.heroPrimaryCtaLabel || h.heroSecondaryCtaLabel;
   if (!hasContent) return null;
   const reveal = { initial: { opacity: 0, y: 22 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true }, transition: { duration: .55 } };
   return <section className="max-w-4xl mx-auto px-6 py-20 space-y-20 font-emergence">
+    {h.heroSubtitle && <motion.p {...reveal} className="text-lg font-light">{h.heroSubtitle}</motion.p>}
     {(h.heroPrimaryCtaLabel || h.heroSecondaryCtaLabel) && <div className="flex gap-6 flex-wrap">
       {h.heroPrimaryCtaLabel && <Link className="emergence-link" to="/projects">{h.heroPrimaryCtaLabel}</Link>}
       {h.heroSecondaryCtaLabel && <Link className="emergence-link" to="/about">{h.heroSecondaryCtaLabel}</Link>}
