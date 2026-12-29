@@ -1,19 +1,3 @@
-import heroSceneImg from '../../assets/images/emergence_hero_scene_1798538246428.jpg';
-import rugArchitectImg from '../../assets/images/emergence_rug_architect_1798538247328.jpg';
-import rugCollectorImg from '../../assets/images/emergence_rug_collector_1798538250202.jpg';
-import shopScarfImg from '../../assets/images/emergence_shop_scarf_1798538248708.jpg';
-import armySketchbookImg from '../../assets/images/emergence_army_sketchbook_1798538249450.jpg';
-import digitalPlateImg from '../../assets/images/emergence_digital_plate_1798538249227.jpg';
-
-export const EMERGENCE_MEDIA = {
-  heroScene: heroSceneImg,
-  rugArchitect: rugArchitectImg,
-  rugCollector: rugCollectorImg,
-  shopScarf: shopScarfImg,
-  armySketchbook: armySketchbookImg,
-  digitalPlate: digitalPlateImg,
-} as const;
-
 export interface EmergencePageRoute {
   pageNum: number;
   id: string;
