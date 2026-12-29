@@ -25,6 +25,10 @@
   }
 }
 
+.font-emergence {
+  font-family: 'Josefin Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 .font-serif-editorial {
   font-family: 'Cormorant Garamond', Georgia, serif;
 }
@@ -47,8 +51,173 @@
 }
 
 /* =====================================================================
-   THE NEXT MOVE — Scoped Luxury 3D Chess Portfolio Theme
-   Admin dashboard (/admin) remains light Arabic RTL outside .chess-root.
+   EMERGENCE — Gallery Grey (#E4E4E4) Kinetic Editorial Monograph Theme
+   Admin dashboard (/admin) remains light #F5F3EE Arabic RTL outside.
+   ===================================================================== */
+.emergence-root {
+  --em-bg: #E4E4E4;
+  --em-surface: #F4F4F4;
+  --em-pure: #FFFFFF;
+  --em-ink: #121212;
+  --em-ink-soft: #4F4F4F;
+  --em-ink-muted: #6E6E6E;
+  --em-hairline: rgba(18, 18, 18, 0.14);
+  background-color: var(--em-bg);
+  color: var(--em-ink);
+  font-family: 'Josefin Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: clip;
+}
+
+.emergence-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.emergence-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.emergence-link:hover::after,
+.emergence-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+@keyframes emergence-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.emergence-skeleton {
+  background: linear-gradient(
+    110deg,
+    #DADADA 25%,
+    #ECECEC 45%,
+    #DADADA 65%
+  );
+  background-size: 200% 100%;
+  animation: emergence-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes emergence-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.emergence-float {
+  animation: emergence-float-slow 8s ease-in-out infinite;
+}
+
+@keyframes emergence-sway {
+  0%, 100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+@keyframes emergence-sway-alt {
+  0%, 100% {
+    transform: rotate(1.8deg);
+  }
+  50% {
+    transform: rotate(-1.8deg);
+  }
+}
+
+@keyframes emergence-levitate {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0);
+  }
+}
+
+@keyframes emergence-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.emergence-pendulum {
+  transform-origin: top center;
+  animation: emergence-sway 7.5s ease-in-out infinite;
+}
+
+.emergence-pendulum-alt {
+  transform-origin: top center;
+  animation: emergence-sway-alt 9.2s ease-in-out infinite;
+}
+
+.emergence-levitate {
+  animation: emergence-levitate 6.5s ease-in-out infinite;
+}
+
+.emergence-spin-slow {
+  animation: emergence-spin-slow 46s linear infinite;
+}
+
+/* Light editorial scrollbar matching #E4E4E4 */
+.emergence-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 18, 18, 0.25) transparent;
+}
+
+.emergence-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.emergence-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emergence-scroll::-webkit-scrollbar-thumb {
+  background: rgba(18, 18, 18, 0.22);
+  border-radius: 999px;
+}
+
+.emergence-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(18, 18, 18, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emergence-skeleton,
+  .emergence-float,
+  .emergence-pendulum,
+  .emergence-pendulum-alt,
+  .emergence-levitate,
+  .emergence-spin-slow {
+    animation: none !important;
+  }
+}
+
+/* =====================================================================
+   THE NEXT MOVE — Preserved Scoped Utilities
    ===================================================================== */
 .chess-root {
   --chess-bg: #050507;

@@ -27,25 +27,23 @@ export const NotFoundPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F5F2] text-[#111111]">
+    <div className="emergence-root min-h-screen flex flex-col bg-[#E4E4E4] text-[#121212] font-emergence">
       <main className="flex-1 flex items-center justify-center px-6 py-24">
         <div className="max-w-md w-full text-center space-y-5">
-          <p className="text-sm text-[#111111]/45">
-            404
-          </p>
-          <h1 className="font-serif-editorial text-5xl sm:text-6xl font-light text-[#111111]">
-            Off the board
+          <p className="text-xs tracking-[0.28em] text-[#6E6E6E]">404</p>
+          <h1 className="text-5xl sm:text-6xl font-extralight tracking-[0.06em] text-[#121212]">
+            Not found
           </h1>
-          <p className="text-sm text-[#111111]/55 leading-relaxed">
-            This square does not exist.
+          <p className="text-sm font-light text-[#4F4F4F] leading-relaxed">
+            This page does not exist or may have been moved.
           </p>
           <div className="pt-4">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-sm text-[#111111] border-b border-[#111111]/60 pb-1 hover:opacity-55 transition-opacity"
+              className="emergence-link inline-flex items-center gap-2 text-xs tracking-[0.22em] uppercase text-[#121212]"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Return to board</span>
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[1.35]" />
+              <span>Return home</span>
             </Link>
           </div>
         </div>

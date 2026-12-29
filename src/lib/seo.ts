@@ -114,7 +114,7 @@ function escapeXmlChars(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function buildMonogramFaviconDataUrl(settings?: SiteSettings, accentHex = '#F5B041'): string {
+function buildMonogramFaviconDataUrl(settings?: SiteSettings, accentHex = '#121212'): string {
   const source = (
     settings?.logoText ||
     settings?.studioName ||
@@ -126,9 +126,9 @@ function buildMonogramFaviconDataUrl(settings?: SiteSettings, accentHex = '#F5B0
   const initials = (
     words.length >= 2 ? `${words[0][0] || ''}${words[1][0] || ''}` : source.slice(0, 2)
   ).toUpperCase();
-  const safeInitials = escapeXmlChars(initials || 'P');
-  const safeAccent = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#F5B041';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#090a0f"/><rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="${safeAccent}" stroke-opacity="0.45" stroke-width="1.5"/><text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="26" font-weight="600" letter-spacing="-0.5" fill="#F2F0EB">${safeInitials}</text></svg>`;
+  const safeInitials = escapeXmlChars(initials || 'E');
+  const safeAccent = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#121212';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#E4E4E4"/><rect x="3" y="3" width="58" height="58" fill="none" stroke="${safeAccent}" stroke-opacity="0.35" stroke-width="1.5"/><text x="32" y="40" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="400" letter-spacing="1" fill="#121212">${safeInitials}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -190,10 +190,10 @@ export function applySiteSeo(
   setMetaTag('name', 'keywords', (settings.seoKeywords || '').trim());
   setMetaTag('name', 'author', settings.designerName || settings.studioName || '');
   setMetaTag('name', 'robots', robots);
-  setMetaTag('name', 'theme-color', '#090a0f');
+  setMetaTag('name', 'theme-color', '#E4E4E4');
 
   setLinkTag('canonical', canonicalUrl);
-  applyFavicon(settings.faviconUrl, origin, settings, '#F5B041');
+  applyFavicon(settings.faviconUrl, origin, settings, '#121212');
 
   // OpenGraph
   setMetaTag('property', 'og:type', 'website');
@@ -252,7 +252,7 @@ export function applySectionSeo(
 
   document.title = title;
   setMetaTag('name', 'description', description);
-  setMetaTag('name', 'theme-color', '#090a0f');
+  setMetaTag('name', 'theme-color', '#E4E4E4');
   setMetaTag('property', 'og:title', title);
   setMetaTag('property', 'og:description', description);
   setMetaTag('name', 'twitter:title', title);
@@ -291,10 +291,10 @@ export function applyProjectSeo(
   setMetaTag('name', 'keywords', keywords || (settings.seoKeywords || '').trim());
   setMetaTag('name', 'author', settings.designerName || brand);
   setMetaTag('name', 'robots', robots);
-  setMetaTag('name', 'theme-color', '#090a0f');
+  setMetaTag('name', 'theme-color', '#E4E4E4');
 
   setLinkTag('canonical', canonicalUrl);
-  applyFavicon(settings.faviconUrl, origin, settings, '#F5B041');
+  applyFavicon(settings.faviconUrl, origin, settings, '#121212');
 
   setMetaTag('property', 'og:type', 'article');
   setMetaTag('property', 'og:site_name', brand);
@@ -362,5 +362,5 @@ export function applyNoIndexSeo(pageTitle: string, settings?: SiteSettings): voi
   setMetaTag('property', 'og:description', '');
   setMetaTag('property', 'og:url', '');
   setJsonLd(null);
-  applyFavicon(settings?.faviconUrl, origin, settings, '#F5B041');
+  applyFavicon(settings?.faviconUrl, origin, settings, '#121212');
 }

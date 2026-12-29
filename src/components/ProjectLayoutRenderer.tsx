@@ -22,7 +22,8 @@ function renderImageItem(
   idx: number,
   preferredWidth: number,
   forceFull = false,
-  onOpenImage?: (url: string) => void
+  onOpenImage?: (url: string) => void,
+  variant: 'light' | 'emergence' = 'light'
 ) {
   const alignClass =
     item.alignment === 'left'
@@ -60,7 +61,7 @@ function renderImageItem(
         cropSettings={item.cropSettings}
         caption={item.caption}
         preferredWidth={preferredWidth}
-        variant="light"
+        variant={variant}
         videoInteractive
         onExpand={onOpenImage ? () => onOpenImage(item.url) : undefined}
       />
@@ -71,13 +72,24 @@ function renderImageItem(
 interface ProjectLayoutRendererProps {
   blocks: LayoutBlock[];
   onOpenImage?: (url: string) => void;
+  variant?: 'light' | 'emergence';
 }
 
 export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
   blocks,
   onOpenImage,
+  variant = 'light',
 }) => {
   if (!blocks || blocks.length === 0) return null;
+
+  const isEmergence = variant === 'emergence';
+  const sectionBg = isEmergence ? 'bg-transparent' : 'bg-[#F6F5F2]';
+  const headingClass = isEmergence
+    ? 'font-emergence text-2xl md:text-3xl font-light tracking-[0.02em] mb-4 text-[#121212] text-balance'
+    : 'font-serif-editorial text-2xl md:text-3xl font-light tracking-tight mb-4 text-[#111111] text-balance';
+  const bodyClass = isEmergence
+    ? 'font-emergence font-light text-sm md:text-base leading-[1.85] text-[#3A3A3A] max-w-prose'
+    : 'text-sm md:text-base leading-[1.8] text-[#111111]/68 max-w-prose';
 
   return (
     <div className="space-y-0">
@@ -86,16 +98,16 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
         const pb = SPACING_BOTTOM_MAP[block.spacingBottom || 'standard'];
 
         return (
-          <section key={block.id} className={`${pt} ${pb} bg-[#F6F5F2]`}>
-            <div className="max-w-[1160px] mx-auto px-6 sm:px-10 md:px-14">
+          <section key={block.id} className={`${pt} ${pb} ${sectionBg}`}>
+            <div className="max-w-[1220px] mx-auto px-6 sm:px-10 md:px-14">
               {block.layoutType === 'full-width' && block.images[0] && (
-                <div>{renderImageItem(block.images[0], 0, 1400, false, onOpenImage)}</div>
+                <div>{renderImageItem(block.images[0], 0, 1400, false, onOpenImage, variant)}</div>
               )}
 
               {block.layoutType === 'two-up' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 items-start">
                   {block.images.slice(0, 2).map((img, i) =>
-                    renderImageItem(img, i, 960, true, onOpenImage)
+                    renderImageItem(img, i, 960, true, onOpenImage, variant)
                   )}
                 </div>
               )}
@@ -103,7 +115,7 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
               {block.layoutType === 'three-column' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 items-start">
                   {block.images.slice(0, 3).map((img, i) =>
-                    renderImageItem(img, i, 640, true, onOpenImage)
+                    renderImageItem(img, i, 640, true, onOpenImage, variant)
                   )}
                 </div>
               )}
@@ -112,12 +124,12 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-end">
                   {block.images[0] && (
                     <div className="lg:col-span-7">
-                      {renderImageItem(block.images[0], 0, 1200, true, onOpenImage)}
+                      {renderImageItem(block.images[0], 0, 1200, true, onOpenImage, variant)}
                     </div>
                   )}
                   {block.images[1] && (
                     <div className="lg:col-span-5">
-                      {renderImageItem(block.images[1], 1, 800, true, onOpenImage)}
+                      {renderImageItem(block.images[1], 1, 800, true, onOpenImage, variant)}
                     </div>
                   )}
                 </div>
@@ -135,12 +147,12 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
                     }`}
                   >
                     {block.textHeading && (
-                      <h3 className="font-serif-editorial text-2xl md:text-3xl font-light tracking-tight mb-4 text-[#111111] text-balance">
+                      <h3 className={headingClass}>
                         {block.textHeading}
                       </h3>
                     )}
                     {block.textBody && (
-                      <p className="text-sm md:text-base leading-[1.8] text-[#111111]/68 max-w-prose">
+                      <p className={bodyClass}>
                         {block.textBody}
                       </p>
                     )}
@@ -151,7 +163,7 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
                     }`}
                   >
                     {block.images[0] &&
-                      renderImageItem(block.images[0], 0, 1200, true, onOpenImage)}
+                      renderImageItem(block.images[0], 0, 1200, true, onOpenImage, variant)}
                   </div>
                 </div>
               )}
@@ -159,12 +171,12 @@ export const ProjectLayoutRenderer: React.FC<ProjectLayoutRendererProps> = ({
               {block.layoutType === 'hero-plus-supporting' && (
                 <div className="space-y-8 md:space-y-12">
                   {block.images[0] && (
-                    <div>{renderImageItem(block.images[0], 0, 1200, true, onOpenImage)}</div>
+                    <div>{renderImageItem(block.images[0], 0, 1200, true, onOpenImage, variant)}</div>
                   )}
                   {block.images.length > 1 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
                       {block.images.slice(1).map((img, i) =>
-                        renderImageItem(img, i + 1, 960, true, onOpenImage)
+                        renderImageItem(img, i + 1, 960, true, onOpenImage, variant)
                       )}
                     </div>
                   )}

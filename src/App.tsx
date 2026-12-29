@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { PortfolioOnePage } from './pages/PortfolioOnePage';
+import { EmergenceExperience } from './components/emergence-site/EmergenceExperience';
 
 const ProjectDetailPage = lazy(() =>
   import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage }))
@@ -10,14 +10,11 @@ const ProjectDetailPage = lazy(() =>
 const AdminDashboardPage = lazy(() =>
   import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
-const NotFoundPage = lazy(() =>
-  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
-);
 
-function ChessLoader() {
+function EmergenceLoader() {
   return (
-    <div className="min-h-screen bg-[#050507] flex items-center justify-center">
-      <div className="w-6 h-6 border-2 border-white/15 border-t-white/80 rounded-full animate-spin" />
+    <div className="min-h-screen bg-[#E4E4E4] flex items-center justify-center">
+      <div className="w-6 h-6 border border-[#121212]/20 border-t-[#121212] rounded-full animate-spin" />
     </div>
   );
 }
@@ -36,11 +33,10 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<PortfolioOnePage />} />
             <Route
               path="/work/:slug"
               element={
-                <Suspense fallback={<ChessLoader />}>
+                <Suspense fallback={<EmergenceLoader />}>
                   <ProjectDetailPage />
                 </Suspense>
               }
@@ -53,14 +49,7 @@ export default function App() {
                 </Suspense>
               }
             />
-            <Route
-              path="*"
-              element={
-                <Suspense fallback={<ChessLoader />}>
-                  <NotFoundPage />
-                </Suspense>
-              }
-            />
+            <Route path="/*" element={<EmergenceExperience />} />
           </Routes>
         </BrowserRouter>
       </MotionConfig>

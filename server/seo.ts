@@ -439,7 +439,7 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
     const initials = (
       words.length >= 2 ? `${words[0][0] || ''}${words[1][0] || ''}` : monoSource.slice(0, 2)
     ).toUpperCase();
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#090a0f"/><rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#F5B041" stroke-opacity="0.45" stroke-width="1.5"/><text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-size="26" font-weight="600" letter-spacing="-0.5" fill="#F2F0EB">${escapeHtml(initials || 'P')}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#E4E4E4"/><rect x="3" y="3" width="58" height="58" fill="none" stroke="#121212" stroke-opacity="0.35" stroke-width="1.5"/><text x="32" y="40" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="400" letter-spacing="1" fill="#121212">${escapeHtml(initials || 'E')}</text></svg>`;
     fallbackFaviconUrl = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   }
   const activeFaviconUrl = customFaviconUrl || fallbackFaviconUrl;
@@ -460,7 +460,7 @@ export async function injectDynamicSeoIntoHtml(baseHtml: string, req: Request): 
     keywords ? `<meta name="keywords" content="${escapeHtml(keywords)}" />` : '',
     settings?.designerName ? `<meta name="author" content="${escapeHtml(settings.designerName)}" />` : '',
     `<meta name="robots" content="${escapeHtml(robots)}" />`,
-    `<meta name="theme-color" content="#090a0f" />`,
+    `<meta name="theme-color" content="#E4E4E4" />`,
     canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />` : '',
     `<meta property="og:type" content="${escapeHtml(ogType)}" />`,
     brand ? `<meta property="og:site_name" content="${escapeHtml(brand)}" />` : '',

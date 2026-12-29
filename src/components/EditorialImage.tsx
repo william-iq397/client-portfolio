@@ -23,7 +23,7 @@ interface EditorialImageProps {
   /** Desired image width in px for Drive proxy resizing (defaults to 1200). */
   preferredWidth?: number;
   /** Visual placeholder theme; defaults to 'light' so admin previews remain intact. */
-  variant?: 'light' | 'atelier' | 'chess';
+  variant?: 'light' | 'atelier' | 'chess' | 'emergence';
   /** Optional click handler to expand image in lightbox. */
   onExpand?: () => void;
 }
@@ -154,13 +154,20 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
 
   const isAtelier = variant === 'atelier';
   const isChess = variant === 'chess';
+  const isEmergence = variant === 'emergence';
   const showDeferredVideoButton = isVideo && constrained && !videoActivated;
 
   return (
     <figure className={`group ${containerClassName}`}>
       <div
         className={`relative w-full overflow-hidden ${
-          isChess ? 'bg-[#12161B]' : isAtelier ? 'bg-[#EAE0CD]' : 'bg-[#ECE8DF]'
+          isEmergence
+            ? 'bg-[#D8D8D8]'
+            : isChess
+            ? 'bg-[#12161B]'
+            : isAtelier
+            ? 'bg-[#EAE0CD]'
+            : 'bg-[#ECE8DF]'
         }`}
         style={wrapperStyle}
       >
@@ -168,7 +175,9 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
         {!failed && !isVideo && !loaded && (
           <div
             className={`absolute inset-0 pointer-events-none ${
-              isChess
+              isEmergence
+                ? 'emergence-skeleton'
+                : isChess
                 ? 'chess-skeleton'
                 : isAtelier
                 ? 'atelier-skeleton'
@@ -185,7 +194,9 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
                 type="button"
                 onClick={() => setVideoActivated(true)}
                 className={`w-full h-full min-h-[200px] flex flex-col items-center justify-center gap-3 cursor-pointer ${
-                  isChess
+                  isEmergence
+                    ? 'bg-[#D8D8D8] text-[#121212]'
+                    : isChess
                     ? 'bg-[#0C0F13] text-[#E8E3D9]'
                     : 'bg-[#162336] text-[#F3EBDD]'
                 }`}
@@ -193,7 +204,11 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
               >
                 <span
                   className={`w-12 h-12 rounded-full border flex items-center justify-center ${
-                    isChess ? 'border-[#F4F2ED]/60 text-[#F4F2ED]' : 'border-[#F3EBDD]/45'
+                    isEmergence
+                      ? 'border-[#121212]/45 text-[#121212]'
+                      : isChess
+                      ? 'border-[#F4F2ED]/60 text-[#F4F2ED]'
+                      : 'border-[#F3EBDD]/45'
                   }`}
                 >
                   <Play className="w-5 h-5 ml-0.5" />
@@ -206,7 +221,7 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
                 title={alt || 'Portfolio video'}
                 allow="autoplay; fullscreen"
                 className={`w-full h-full min-h-[240px] border-0 ${
-                  isChess ? 'bg-[#080A0C]' : 'bg-[#162336]'
+                  isEmergence ? 'bg-[#D8D8D8]' : isChess ? 'bg-[#080A0C]' : 'bg-[#162336]'
                 }`}
               />
             ) : (
@@ -221,7 +236,9 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
                 preload="metadata"
                 onError={handleVideoError}
                 style={mediaStyle}
-                className={`w-full h-full ${isChess ? 'bg-[#080A0C]' : 'bg-[#162336]'} ${className}`}
+                className={`w-full h-full ${
+                  isEmergence ? 'bg-[#D8D8D8]' : isChess ? 'bg-[#080A0C]' : 'bg-[#162336]'
+                } ${className}`}
               />
             )
           ) : (
@@ -243,7 +260,9 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
         ) : (
           <div
             className={`w-full h-full min-h-[220px] flex flex-col items-center justify-center p-6 text-center ${
-              isChess
+              isEmergence
+                ? 'bg-[#DCDCDC] border border-[#121212]/10'
+                : isChess
                 ? 'bg-gradient-to-br from-[#12161B] via-[#0E1115] to-[#171B1F] border border-[#E8E3D9]/10'
                 : isAtelier
                 ? 'bg-gradient-to-br from-[#EFE5D4] via-[#E6DAC4] to-[#D9CAB0] border border-[#162336]/12'
@@ -251,23 +270,27 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
             }`}
           >
             <span
-              className={`font-mono-tabular text-[11px] uppercase tracking-widest mb-2 ${
-                isChess
-                  ? 'text-[#F4F2ED]'
+              className={`text-[11px] uppercase tracking-[0.18em] mb-2 ${
+                isEmergence
+                  ? 'font-emergence text-[#4F4F4F]'
+                  : isChess
+                  ? 'font-mono-tabular text-[#F4F2ED]'
                   : isAtelier
-                  ? 'text-[#556B84]'
-                  : 'text-[#92908A]'
+                  ? 'font-mono-tabular text-[#556B84]'
+                  : 'font-mono-tabular text-[#92908A]'
               }`}
             >
               {isVideo ? 'Video Unavailable' : 'Artwork Unavailable'}
             </span>
             <p
-              className={`font-serif-editorial text-lg max-w-xs text-balance ${
-                isChess
-                  ? 'text-[#E8E3D9]/80'
+              className={`text-lg max-w-xs text-balance ${
+                isEmergence
+                  ? 'font-emergence font-light text-[#121212]/80'
+                  : isChess
+                  ? 'font-serif-editorial text-[#E8E3D9]/80'
                   : isAtelier
-                  ? 'text-[#162336]/80'
-                  : 'text-[#171717]/80'
+                  ? 'font-serif-editorial text-[#162336]/80'
+                  : 'font-serif-editorial text-[#171717]/80'
               }`}
             >
               {alt || 'Portfolio media reference'}
@@ -285,7 +308,9 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
             }}
             aria-label={`Inspect ${alt}`}
             className={`absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer ${
-              isChess
+              isEmergence
+                ? 'bg-[#F4F4F4]/92 border border-[#121212]/25 text-[#121212] hover:bg-[#121212] hover:text-[#F4F4F4]'
+                : isChess
                 ? 'bg-[#0A0A0A]/85 border border-[#F4F2ED]/55 text-[#F4F2ED] hover:bg-[#F4F2ED] hover:text-[#0A0A0A]'
                 : 'rounded-full bg-[#162336]/75 text-[#F3EBDD]'
             }`}
@@ -297,7 +322,9 @@ export const EditorialImage: React.FC<EditorialImageProps> = ({
       {caption && (
         <figcaption
           className={`mt-2.5 text-xs leading-relaxed ${
-            isChess
+            isEmergence
+              ? 'font-emergence text-[#4F4F4F]'
+              : isChess
               ? 'text-[#9D968A]'
               : isAtelier
               ? 'text-[#5C4E3E]'
