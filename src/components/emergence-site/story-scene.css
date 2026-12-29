@@ -1,0 +1,83 @@
+.story-star {
+  position: absolute;
+  top: 4.3rem;
+  left: calc(50% + 9rem);
+  width: clamp(76px, 12vw, 150px);
+  height: auto;
+  pointer-events: none;
+  transform-origin: center;
+  z-index: 1;
+}
+
+.story-stage {
+  --story-horizon: clamp(65px, 10dvh, 130px);
+  --story-floor: clamp(42px, 7dvh, 90px);
+  position: fixed;
+  inset: auto 0 0;
+  height: calc(var(--story-horizon) + var(--story-floor));
+  pointer-events: none;
+  z-index: 20;
+}
+.story-stage-horizon {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--story-horizon);
+  overflow: hidden;
+  background: #050505 url('/emergence-story/horizon.webp') center / 100% 100% no-repeat;
+}
+.story-stage-floor {
+  position: absolute;
+  inset: auto 0 var(--story-horizon);
+  height: var(--story-floor);
+  background: #e4e4e4 url('/emergence-story/floor.webp') center / auto 100% repeat-x;
+  border-bottom: 2px solid #111;
+}
+.story-stage-deer {
+  position: absolute;
+  bottom: calc(var(--story-horizon) + var(--story-floor) - 2px);
+  left: 3.5%;
+  width: clamp(135px, 27vw, 340px);
+  aspect-ratio: 1678 / 1566;
+}
+.story-stage-deer-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.story-stage-reflection {
+  position: absolute;
+  top: 99%;
+  left: 0;
+  width: 100%;
+  height: auto;
+}
+.story-stage-glints {
+  position: absolute;
+  inset: 0;
+}
+.story-stage-glints span {
+  position: absolute;
+  top: 5%;
+  width: clamp(35px, 5vw, 85px);
+  aspect-ratio: 1;
+  background: url('/emergence-story/glow.webp') center / contain no-repeat;
+  animation: story-glint 3.6s ease-in-out infinite;
+  opacity: 0;
+}
+.story-stage-glints span:nth-child(1) { left: 12%; }
+.story-stage-glints span:nth-child(2) { left: 53%; animation-delay: -1.3s; top: 22%; }
+.story-stage-glints span:nth-child(3) { left: 86%; animation-delay: -2.6s; top: 2%; }
+@keyframes story-glint {
+  0%, 22%, 70%, 100% { opacity: 0; transform: scale(.55); }
+  39% { opacity: .8; transform: scale(1); }
+  49% { opacity: .3; transform: scale(.75); }
+}
+@media (max-width: 640px) {
+  .story-star { left: auto; right: 9%; top: 4.2rem; }
+  .story-stage-deer { width: clamp(130px, 39vw, 230px); left: 2%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-stage-glints span { animation: none; opacity: .3; }
+}

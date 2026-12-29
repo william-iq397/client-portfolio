@@ -3,9 +3,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
-  BloomingLotusPetalSet, CheckerStamp, DarkOrbArtifact, HollowSquareStamp,
-  NomenDeviceArtifact, PixelCrossStamp, RisingLotusSeed, StoryCheckeredStage,
+  BloomingLotusPetalSet, CheckerStamp, HollowSquareStamp,
+  NomenDeviceArtifact, PixelCrossStamp, RisingLotusSeed,
 } from './emergenceArtifacts';
+import { StorySceneStage } from './StorySceneStage';
+import './story-scene.css';
 
 /* =====================================================================
    PAGE 2: /story — Exact recreation of video 0:18 -> 0:33
@@ -21,35 +23,22 @@ export const StoryPage: React.FC = () => {
     offset: ['start start', 'end end'],
   });
 
-  const [deerOffset, setDeerOffset] = useState(0);
-  const starburstRotate = useTransform(scrollYProgress, [0, 1], [0, 95]);
-  const starburstY = useTransform(scrollYProgress, [0, 1], [0, 64]);
+  const starburstRotate = useTransform(scrollYProgress, [0, 1], [0, 70]);
+  const starburstY = useTransform(scrollYProgress, [0, 1], [0, 48]);
   const inlineOrbY = useTransform(scrollYProgress, [0.18, 0.72], [-14, 24]);
-
-  useEffect(() => {
-    const unsub = scrollYProgress.on('change', (v) => {
-      setDeerOffset(Math.round((v - 0.12) * 195));
-    });
-    return unsub;
-  }, [scrollYProgress]);
 
   return (
     <section
       ref={containerRef}
       className="relative min-h-[168vh] bg-[#E4E4E4] pt-20 sm:pt-24 pb-72 sm:pb-80 overflow-x-clip"
     >
-      {/* Top-right spiky geometric hand-star accent rotating slowly on scroll (0:19 in video) */}
-      <motion.div
-        style={{ rotate: starburstRotate, y: starburstY }}
-        className="pointer-events-none hidden sm:block absolute top-14 right-[8%] md:right-[14%] opacity-90 will-change-transform"
+      <motion.img
+        src="/emergence-story/star.webp"
+        alt=""
         aria-hidden="true"
-      >
-        <svg viewBox="0 0 120 110" className="w-28 h-24 md:w-36 md:h-28 text-[#121212]" fill="none" stroke="currentColor" strokeWidth="1.2">
-          <polygon points="60,8 70,38 106,24 80,52 108,82 70,68 58,104 48,68 12,80 38,52 16,24 50,38" fill="#FFFFFF" />
-          <circle cx="58" cy="54" r="10" fill="#121212" />
-          <circle cx="55" cy="51" r="2.8" fill="#FFFFFF" />
-        </svg>
-      </motion.div>
+        style={{ rotate: starburstRotate, y: starburstY }}
+        className="story-star"
+      />
 
       <div className="relative z-10 max-w-2xl mx-auto px-6 sm:px-10 space-y-6">
         <div className="space-y-4 pb-6">
@@ -83,7 +72,7 @@ export const StoryPage: React.FC = () => {
                   className="py-10 sm:py-14 flex items-center justify-center"
                   aria-hidden="true"
                 >
-                  <DarkOrbArtifact className="w-16 h-16 sm:w-20 sm:h-20 opacity-95" />
+                  <img src="/emergence-story/orb.webp" alt="" className="w-16 h-16 sm:w-20 sm:h-20 object-contain" />
                 </motion.div>
               )}
             </React.Fragment>
@@ -92,7 +81,7 @@ export const StoryPage: React.FC = () => {
       </div>
 
       {/* Sticky bottom checkered floor + stag silhouettes (0:21 -> 0:32) */}
-      <StoryCheckeredStage offsetX={deerOffset} />
+      <StorySceneStage progress={scrollYProgress} />
     </section>
   );
 };
