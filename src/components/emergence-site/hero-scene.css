@@ -99,11 +99,11 @@
   color: #121212;
   cursor: pointer;
 }
-.reference-nav-item img { width: 48px; height: 48px; object-fit: contain; transition: transform .35s ease; }
+.reference-nav-item img { width: 60px; height: 60px; object-fit: contain; transition: transform .35s ease; }
 .reference-nav-item:nth-child(2) img { width: 18px; height: 52px; }
 .reference-nav-item:nth-child(3) img { width: 40px; height: 40px; }
 .reference-nav-item:nth-child(4) img { width: 32px; height: 32px; }
-.reference-nav-item span { font-size: 12px; line-height: 1.2; letter-spacing: .035em; }
+.reference-nav-item span { font-size: 20px; line-height: 1.2; letter-spacing: .035em; }
 .reference-nav-item:hover img, .reference-nav-item:focus-visible img { transform: scale(1.12); }
 .reference-nav-item:focus-visible, .reference-scroll:focus-visible { outline: 1px solid #121212; outline-offset: 3px; }
 .reference-scroll {
