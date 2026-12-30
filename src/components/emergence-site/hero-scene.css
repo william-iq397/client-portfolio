@@ -31,6 +31,7 @@
   max-width: none;
   transform: translate(-50%, -50%);
 }
+.reference-hanger-motion { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .reference-hangers { z-index: 2; overflow: hidden; }
 .reference-hangers img, .hover-hanger {
   position: absolute;

@@ -98,15 +98,14 @@ export function HomeHeroPage({ onStepPage }: { onStepPage: (path: string) => voi
     window.addEventListener('resize', resize);
     return () => { window.clearTimeout(t); window.removeEventListener('resize', resize); };
   }, []);
-  const { scrollYProgress } = useScroll({ target: stage, offset: ['start start', 'end end'] });
+  const { scrollYProgress, scrollY } = useScroll({ target: stage, offset: ['start start', 'end end'] });
   const introProgress = useTransform(scrollYProgress, [0, .32], [0, 1]);
   const progress = useSpring(introProgress, { stiffness: 110, damping: 27, mass: .35 });
   const left = useTransform(progress, [0, .08, .43], ['0vw', '0vw', '-60vw']);
   const right = useTransform(progress, [0, .08, .43], ['0vw', '0vw', '60vw']);
   const sceneOpacity = useTransform(progress, [0, .31, .59], [1, 1, 0]);
   const sceneScale = useTransform(progress, [0, .08, .6], [1, 1, 2.1]);
-  const ornamentY = useTransform(progress, [0, .4], ['0vh', '-80vh']);
-  const ornamentOpacity = useTransform(progress, [0, .12, .36], [1, 1, 0]);
+  const ornamentY = useTransform(scrollY, value => -value);
   const quoteOpacity = useTransform(progress, [0, .2, .43], [1, 1, 0]);
   const vesselY = useTransform(progress, [0, .08, .56], ['0vh', '0vh', '100vh']);
   const vesselScale = useTransform(progress, [0, .08, .56], [1, 1, 2]);
@@ -136,7 +135,7 @@ export function HomeHeroPage({ onStepPage }: { onStepPage: (path: string) => voi
       <motion.div className="reference-backdrop" style={{ scale: sceneScale, opacity: sceneOpacity }} aria-hidden="true">
         <img src={art(21)} alt="" fetchPriority="high" />
       </motion.div>
-      <motion.div style={{ y: ornamentY, opacity: ornamentOpacity }}><Hangers /></motion.div>
+      <motion.div className="reference-hanger-motion" style={{ y: ornamentY }}><Hangers /></motion.div>
       <motion.div className="reference-figure reference-figure-left" style={{ x: left, opacity: sceneOpacity }} aria-hidden="true">
         <img src={art(30)} alt="" />
       </motion.div>
