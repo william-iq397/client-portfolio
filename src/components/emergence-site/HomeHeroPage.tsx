@@ -6,10 +6,9 @@ import './hero-scene.css';
 
 const art = (id: number) => '/emergence-hero/' + id + '.webp';
 const links = [
-  { label: 'story', path: '/story', art: 22 },
-  { label: 'projects', path: '/projects', art: 23 },
-  { label: 'contact', path: '/contact', art: 27 },
-  { label: 'about', path: '/about', art: 25 },
+  { label: 'about', path: '/about', art: 25, scene: 3 },
+  { label: 'projects', path: '/projects', art: 23, scene: 1 },
+  { label: 'films', path: '/films', art: 27, scene: 2 },
 ];
 const hangers = [
   [0, 1, 63], [1, 3, 68], [2, 5, 45], [4, 7, 34], [6, 10, 26],
@@ -115,8 +114,8 @@ export function HomeHeroPage({ onStepPage }: { onStepPage: (path: string) => voi
   const labelOpacity = useTransform(progress, [.65, .86], [0, 1]);
   const navEvents = useTransform(progress, v => v > .62 ? 'auto' : 'none');
   const hintOpacity = useTransform(progress, [0, .08], [1, 0]);
-  const xs = [[36, -155, -180, 0], [-22, -195, -210, 0], [62, 175, 200, 0], [-58, 160, 185, 0]];
-  const ys = [[39, -55, -110, -.26 * height], [38, -28, -32, -.1 * height], [64, 40, 118, .06 * height], [57, -20, 32, .22 * height]];
+  const xs = [[36, -155, -180, 0], [-22, -195, -210, -Math.min(180, window.innerWidth * .26)], [62, 175, 200, Math.min(180, window.innerWidth * .26)], [-58, 160, 185, 0]];
+  const ys = [[39, -55, -110, -.26 * height], [38, -28, -32, .08 * height], [64, 40, 118, .08 * height], [57, -20, 32, .22 * height]];
   const x0 = useTransform(progress, [.08, .38, .66, .88], xs[0]);
   const x1 = useTransform(progress, [.08, .38, .66, .88], xs[1]);
   const x2 = useTransform(progress, [.08, .38, .66, .88], xs[2]);
@@ -156,8 +155,8 @@ export function HomeHeroPage({ onStepPage }: { onStepPage: (path: string) => voi
       <HoverScene active={hover} />
       <motion.nav className="reference-nav" aria-label="Primary pages" style={{ pointerEvents: navEvents }}>
         {links.map((link, i) => <motion.button key={link.path} type="button" className="reference-nav-item"
-          style={positions[i]} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}
-          onFocus={() => setHover(i)} onBlur={() => setHover(null)}
+          style={positions[i]} onPointerEnter={() => setHover(link.scene)} onPointerLeave={() => setHover(null)}
+          onFocus={() => setHover(link.scene)} onBlur={() => setHover(null)}
           onClick={() => { if (progress.get() < .62) scrollToMenu(); else { setHover(null); onStepPage(link.path); } }}
           whileTap={{ scale: .95 }}>
           <img src={art(link.art)} alt="" />

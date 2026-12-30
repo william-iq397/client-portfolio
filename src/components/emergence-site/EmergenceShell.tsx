@@ -1,4 +1,5 @@
 import { usePortfolio } from './PortfolioContext';
+import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
@@ -7,33 +8,19 @@ import {
   DarkOrbArtifact,
   FacetedStarArtifact,
   ObsidianLensArtifact,
-  SpikyStarArtifact,
 } from './emergenceArtifacts';
 
 /**
  * Pure black (#000000) Emergence footer matching the video (0:43, 1:14).
  */
 export const EmergenceFooter: React.FC<{ shopMode?: boolean }> = ({ shopMode = false }) => {
-  const { siteSettings: settings, homepageContent: home } = usePortfolio();
+  const { siteSettings: settings } = usePortfolio();
   const brand = settings.logoText || settings.studioName || settings.designerName || 'Home';
-  const socials = [
-    ['Instagram', settings.instagramUrl], ['Behance', settings.behanceUrl],
-    ['LinkedIn', settings.linkedinUrl],
-    ['WhatsApp', settings.whatsapp ? 'https://wa.me/' + settings.whatsapp.replace(/\D/g, '') : ''],
-  ];
   return <footer className="relative z-30 w-full bg-[#000000] text-[#F4F4F4] font-emergence py-16 sm:py-24 px-6 sm:px-10 md:px-14">
     <div className={shopMode ? 'max-w-[1160px] mx-auto space-y-6 text-center' : 'max-w-sm space-y-6'}>
       {settings.logoImageUrl && <img src={settings.logoImageUrl} alt="" className="w-16 h-16 object-contain" />}
       <p className="text-2xl sm:text-3xl font-light tracking-[0.22em] uppercase text-white">{brand}</p>
-      {home.contactHeading && <h2 className="text-xl font-light">{home.contactHeading}</h2>}
-      {home.contactSubcopy && <p className="text-sm font-light leading-[1.8] text-[#D8D8D8]">{home.contactSubcopy}</p>}
-      {home.contactAvailability && <p className="text-sm">{home.contactAvailability}</p>}
-      {settings.email && <p><a className="emergence-link text-sm" href={'mailto:' + settings.email}>{settings.email}</a></p>}
-      {settings.phone && <p><a className="emergence-link text-sm" href={'tel:' + settings.phone}>{settings.phone}</a></p>}
-      {settings.location && <p className="text-sm">{settings.location}</p>}
-      <div className="flex flex-wrap gap-4 text-sm">
-        {socials.map(([label, url]) => url ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="emergence-link">{label}</a> : null)}
-      </div>
+      <Link to="/about#contact" className="emergence-link text-sm">Contact</Link>
       {settings.footerNote && <p className="text-xs text-[#D8D8D8]">{settings.footerNote}</p>}
     </div>
   </footer>;
@@ -50,10 +37,9 @@ interface EmergencePageShellProps {
 }
 
 const ARTIFACT_MENU = [
-  { label: 'story', path: '/story', render: () => <SpikyStarArtifact className="w-14 h-14" /> },
-  { label: 'projects', path: '/projects', render: () => <ObsidianLensArtifact className="w-11 h-14" /> },
-  { label: 'contact', path: '/contact', render: () => <FacetedStarArtifact className="w-14 h-14" /> },
   { label: 'about', path: '/about', render: () => <DarkOrbArtifact className="w-14 h-14" /> },
+  { label: 'projects', path: '/projects', render: () => <ObsidianLensArtifact className="w-11 h-14" /> },
+  { label: 'films', path: '/films', render: () => <FacetedStarArtifact className="w-14 h-14" /> },
 ];
 
 /**

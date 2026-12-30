@@ -29,8 +29,5 @@ export function HomeDashboardSections() {
     {Boolean(h.services?.length || h.servicesHeading || h.servicesKicker) && <motion.div {...reveal}><p className="text-sm">{h.servicesKicker}</p><h2 className="text-3xl font-light">{h.servicesHeading}</h2>
       {(h.services || []).map(s => <article key={s.id} className="mt-6"><h3 className="text-xl">{s.number} {s.title}</h3><p>{s.description}</p><p className="text-sm">{s.deliverables?.join(' · ')}</p></article>)}
     </motion.div>}
-    {(h.contactHeading || h.contactSubcopy || h.contactAvailability) && <motion.div {...reveal}><p className="text-sm">{h.contactKicker}</p><h2 className="text-3xl font-light">{h.contactHeading}</h2><p>{h.contactSubcopy}</p><p>{h.contactAvailability}</p>
-      {data.siteSettings.email && <a className="emergence-link" href={'mailto:' + data.siteSettings.email}>{data.siteSettings.email}</a>}
-    </motion.div>}
   </section>;
 }

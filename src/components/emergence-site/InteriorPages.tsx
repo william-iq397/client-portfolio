@@ -8,6 +8,8 @@ import {
 } from './emergenceArtifacts';
 import { StorySceneStage } from './StorySceneStage';
 import { AboutBloomScene } from './AboutBloomScene';
+import { AboutContactSection } from './AboutContactSection';
+import { ClientMarquee, findClientLogo } from './ClientMarquee';
 import { EditorialImage } from '../EditorialImage';
 import './story-scene.css';
 
@@ -104,6 +106,10 @@ export const ProjectsIndexPage: React.FC<{ onStepPage?: (path: string) => void }
   mark(data.aboutContent.portraitUrl);
   mark(data.aboutContent.portraitMediaId);
   mark(data.siteSettings.logoImageUrl);
+  data.aboutContent.clients?.forEach(client => {
+    const logo = findClientLogo(client, data.media);
+    mark(logo?.id); mark(logo?.originalUrl);
+  });
   data.projects.forEach(project => {
     mark(project.coverImageUrl);
     mark(project.coverMediaId);
@@ -155,6 +161,7 @@ export const ProjectsIndexPage: React.FC<{ onStepPage?: (path: string) => void }
           </motion.button>
         ))}
       </div>
+      {!category && <ClientMarquee />}
       {!category && unassignedMedia.length > 0 && <section className="w-full max-w-5xl mt-20">
         <h2 className="text-2xl font-light mb-8">Media</h2>
         <div className="grid sm:grid-cols-2 gap-8">
@@ -427,14 +434,9 @@ export const AboutPage: React.FC = () => {
           <p key={i} className="font-emergence text-[13px] sm:text-[15px] font-light leading-[1.78]">{text}</p>)}
         {Boolean(about.experience?.length) && <div><h3>Experience</h3>{about.experience.map(e =>
           <p key={e.id}>{[e.period, e.role, e.studio, e.location].filter(Boolean).join(' · ')}</p>)}</div>}
-        {([['Skills', about.skills], ['Tools', about.tools], ['Clients', about.clients]] as const).map(([label, values]) =>
+        {([['Skills', about.skills], ['Tools', about.tools]] as const).map(([label, values]) =>
           Boolean(values?.length) && <div key={label}><h3>{label}</h3><p>{values.join(' · ')}</p></div>)}
-        <div className="pt-2 space-y-1 text-[13px] sm:text-sm font-light">
-          {settings.instagramUrl && <p><a href={settings.instagramUrl} className="emergence-link">Instagram</a></p>}
-          {settings.email && <p><a href={'mailto:' + settings.email} className="emergence-link">{settings.email}</a></p>}
-          {settings.behanceUrl && <p><a href={settings.behanceUrl} className="emergence-link">Behance</a></p>}
-          {settings.linkedinUrl && <p><a href={settings.linkedinUrl} className="emergence-link">LinkedIn</a></p>}
-        </div>
+        <AboutContactSection />
     </AboutBloomScene>
   );
 };

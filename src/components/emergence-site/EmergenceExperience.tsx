@@ -2,13 +2,13 @@ import { HomeDashboardSections } from './HomeDashboardSections';
 import { CollectionPage } from './CollectionPage';
 import { PortfolioProvider, usePortfolio } from './PortfolioContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { EMERGENCE_PAGES } from './emergenceData';
 import { EmergencePageShell } from './EmergenceShell';
 import { CrescentLoader } from './emergenceArtifacts';
 import { HomeHeroPage } from './HomeHeroPage';
-import { ContactPage } from './ContactPage';
+import { FilmsPage } from './FilmsPage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import {
   AboutPage,
@@ -37,7 +37,14 @@ const ExperienceRoutes: React.FC = () => {
     EMERGENCE_PAGES.find((p) => p.path === location.pathname) || EMERGENCE_PAGES[0];
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    if (location.hash === '#contact' && location.pathname === '/about') {
+      document.getElementById('contact')?.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [location.hash, location.pathname]);
+
+  useEffect(() => {
     const brand = siteSettings.seoTitle || siteSettings.studioName || siteSettings.designerName || 'Home';
     document.title = currentPage.pageNum === 1 ? brand : currentPage.title + ' — ' + brand;
   }, [currentPage.pageNum, currentPage.title, siteSettings]);
@@ -109,14 +116,12 @@ const ExperienceRoutes: React.FC = () => {
             </EmergencePageShell>
           }
         />
-        <Route
-          path="/contact"
-          element={
-            <EmergencePageShell pageNum={10} showFooter={false} onStepPage={handleStepPage}>
-              <ContactPage />
-            </EmergencePageShell>
-          }
-        />
+        <Route path="/contact" element={<Navigate to="/about" replace />} />
+        <Route path="/films" element={
+          <EmergencePageShell pageNum={11} onStepPage={handleStepPage}>
+            <FilmsPage />
+          </EmergencePageShell>
+        } />
         <Route
           path="/about"
           element={
